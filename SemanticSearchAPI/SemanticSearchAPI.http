@@ -1,0 +1,6 @@
+@SemanticSearchAPI_HostAddress = http://localhost:5156
+
+GET {{SemanticSearchAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

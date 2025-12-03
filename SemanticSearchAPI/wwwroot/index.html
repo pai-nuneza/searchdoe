@@ -1,0 +1,116 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Semantic Search Tester</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; padding: 1rem; }
+    input, button { padding: .5rem; font-size: 1rem; }
+    .result { border: 1px solid #ddd; padding: .5rem; margin: .5rem 0; }
+    .diagnostics { margin-top: 2rem; padding: 1rem; background: #f5f5f5; border: 1px solid #ccc; }
+    .diagnostics button { margin: 0.5rem; }
+    .dim { font-size: 0.9em; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Semantic Search Tester</h1>
+  <div>
+    <input id="query" placeholder="Enter query" size="50" />
+    <button id="search">Search</button>
+  </div>
+  <div>
+    <label>Top K: <input id="topk" type="number" value="5" min="1" max="50" /></label>
+  </div>
+
+  <h2>Results</h2>
+  <div id="results"></div>
+
+  <div class="diagnostics">
+    <h2>Diagnostics</h2>
+    <button id="checkEmbeddings">Check Embeddings</button>
+    <button id="reseed">Reseed Database</button>
+    <button id="testEmbedding">Test Embedding API</button>
+    <div id="diagnosticsOutput"></div>
+  </div>
+
+  <script>
+    const apiUrl = '/api/search';
+    const diagUrl = '/api/diagnostics';
+
+    document.getElementById('search').addEventListener('click', async () => {
+      const query = document.getElementById('query').value;
+      const topk = parseInt(document.getElementById('topk').value || '5');
+      if (!query) return alert('Query required');
+
+      const resp = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, topK: topk })
+      });
+
+      if (!resp.ok) {
+        const txt = await resp.text();
+        alert('Error: ' + txt);
+        return;
+      }
+
+      const results = await resp.json();
+      const container = document.getElementById('results');
+      container.innerHTML = '';
+
+      if (results.length === 0) {
+        container.innerText = 'No results';
+        return;
+      }
+
+      for (const r of results) {
+        const el = document.createElement('div');
+        el.className = 'result';
+        el.innerHTML = `<strong>${r.title}</strong> (score: ${r.score.toFixed(4)}, dim: ${r.embeddingDimension})<div>${r.content}</div>`;
+        container.appendChild(el);
+      }
+    });
+
+    document.getElementById('checkEmbeddings').addEventListener('click', async () => {
+      const resp = await fetch(diagUrl + '/embeddings');
+      if (!resp.ok) {
+        alert('Failed to check embeddings');
+        return;
+      }
+      const data = await resp.json();
+      const out = document.getElementById('diagnosticsOutput');
+      out.innerHTML = `<h3>Embedding Info</h3><pre>${JSON.stringify(data, null, 2)}</pre>`;
+    });
+
+    document.getElementById('reseed').addEventListener('click', async () => {
+      if (!confirm('This will delete and reseed all documents. Continue?')) return;
+      const resp = await fetch(diagUrl + '/reseed', { method: 'POST' });
+      if (!resp.ok) {
+        alert('Reseed failed');
+        return;
+      }
+      const data = await resp.json();
+      alert(data.message);
+      document.getElementById('diagnosticsOutput').innerHTML = `<p>${data.message}</p>`;
+    });
+
+    document.getElementById('testEmbedding').addEventListener('click', async () => {
+      const testText = prompt('Enter text to test embedding:');
+      if (!testText) return;
+      const resp = await fetch(diagUrl + '/test-embedding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(testText)
+      });
+      if (!resp.ok) {
+        alert('Test embedding failed');
+        return;
+      }
+      const data = await resp.json();
+      const out = document.getElementById('diagnosticsOutput');
+      out.innerHTML = `<h3>Test Embedding Result</h3><pre>${JSON.stringify(data, null, 2)}</pre>`;
+    });
+  </script>
+</body>
+</html>
