@@ -44,20 +44,55 @@ namespace SemanticSearchAPI.Controllers
             if (string.IsNullOrWhiteSpace(request.Query))
                 return BadRequest("Query is required.");
 
-            var queryVector = await _embeddingProvider.GetEmbeddingAsync(request.Query);
-            _logger.LogInformation("Query embedding dimension: {Dimension}", queryVector.Length);
+            float[] queryVector;
+            
+            try
+            {
+                queryVector = await _embeddingProvider.GetEmbeddingAsync(request.Query);
+                
+                if (queryVector == null || queryVector.Length == 0)
+                {
+                    _logger.LogError("Embedding provider returned empty or null vector for search query: {Query}", request.Query);
+                    return StatusCode(500, new { Message = "Failed to generate embedding for search query. The embedding provider returned an empty vector." });
+                }
+                
+                _logger.LogInformation("Query embedding dimension: {Dimension}", queryVector.Length);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to generate embedding for search query: {Query}", request.Query);
+                return StatusCode(500, new { Message = "Failed to generate embedding for search query.", Error = ex.Message });
+            }
 
             var docs = await _db.Documents.AsNoTracking().ToListAsync();
+
+            _logger.LogInformation("Found {Count} documents in database", docs.Count);
 
             var results = new List<SearchResultDto>();
 
             foreach (var doc in docs)
             {
-                var wrapper = JsonSerializer.Deserialize<EmbeddingVector>(doc.EmbeddingJson);
-                if (wrapper?.Values == null || wrapper.Values.Length == 0)
+                EmbeddingVector? wrapper = null;
+                
+                try
+                {
+                    wrapper = JsonSerializer.Deserialize<EmbeddingVector>(doc.EmbeddingJson);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to deserialize embedding for document ID: {Id}", doc.Id);
                     continue;
+                }
+                
+                if (wrapper?.Values == null || wrapper.Values.Length == 0)
+                {
+                    _logger.LogWarning("Document ID {Id} has no valid embedding, skipping from search results", doc.Id);
+                    continue;
+                }
 
                 var score = CosineSimilarity(queryVector, wrapper.Values);
+
+                _logger.LogDebug("Document ID {Id} ('{Title}'): Score = {Score}", doc.Id, doc.Title, score);
 
                 results.Add(new SearchResultDto
                 {
@@ -68,6 +103,8 @@ namespace SemanticSearchAPI.Controllers
                     EmbeddingDimension = wrapper.Values.Length
                 });
             }
+
+            _logger.LogInformation("Processed {Count} documents with valid embeddings", results.Count);
 
             var topResults = results
                 .OrderByDescending(r => r.Score)

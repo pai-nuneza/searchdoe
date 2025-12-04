@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semantic Search - Records</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --sidebar-width: 240px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background-color: #fff;
+            border-right: 1px solid #dee2e6;
+            padding: 24px 0;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            padding: 0 24px 24px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .sidebar-brand h4 {
+            color: #212529;
+            font-size: 20px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 0;
+        }
+
+        .nav-item {
+            margin-bottom: 4px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 24px;
+            color: #6c757d;
+            text-decoration: none;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: #212529;
+            background-color: #f8f9fa;
+        }
+
+        .nav-link.active {
+            color: #0d6efd;
+            background-color: #e7f1ff;
+            border-left-color: #0d6efd;
+        }
+
+        .nav-link i {
+            font-size: 20px;
+            width: 24px;
+            margin-right: 16px;
+        }
+
+        /* Mobile Toggle */
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 1001;
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            color: #212529;
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 32px;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-header h1 {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #212529;
+        }
+
+        .page-header p {
+            color: #6c757d;
+            margin: 0;
+        }
+
+        /* Cards */
+        .card {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid #dee2e6;
+            padding: 16px 20px;
+        }
+
+        .card-header h4 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #212529;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background-color: #f8f9fa;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+        }
+
+        /* Document Items */
+        .document-item {
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .document-item:hover {
+            border-color: #0d6efd;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .document-item h5 {
+            color: #212529;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .document-item p {
+            color: #6c757d;
+            margin-bottom: 12px;
+        }
+
+        /* Modal */
+        .modal-content {
+            border: 1px solid #dee2e6;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .sidebar-toggle {
+                display: block;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 80px 16px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Toggle -->
+    <button class="sidebar-toggle" onclick="toggleSidebar()">
+        <i class="bi bi-list"></i>
+    </button>
+
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <h4><i class="bi bi-search"></i> Search Tool</h4>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a class="nav-link" href="index.html">
+                    <i class="bi bi-search"></i>
+                    <span>Search</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link active" href="records.html">
+                    <i class="bi bi-table"></i>
+                    <span>Records</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="diagnostics.html">
+                    <i class="bi bi-gear"></i>
+                    <span>Diagnostics</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="page-header">
+            <h1>Document Records</h1>
+            <p>Manage all documents in your semantic search database</p>
+        </div>
+
+        <!-- All Documents Section -->
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4><i class="bi bi-database"></i> All Documents</h4>
+                    <div>
+                        <span class="badge bg-secondary me-2" id="totalDocs">0 Documents</span>
+                        <button class="btn btn-sm btn-primary" onclick="openAddModal()">
+                            <i class="bi bi-plus-circle"></i> Add
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="loadAllDocuments()">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                        <button class="btn btn-sm btn-warning" onclick="reseedDatabase()">
+                            <i class="bi bi-arrow-repeat"></i> Reseed
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Filter Section -->
+                <div class="filter-section">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="searchFilter" class="form-label">Search</label>
+                            <input type="text" class="form-control" id="searchFilter" 
+                                placeholder="Search by title or content..." 
+                                oninput="applyFilters()">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="embeddingFilter" class="form-label">Embedding Status</label>
+                            <select class="form-select" id="embeddingFilter" onchange="applyFilters()">
+                                <option value="all">All</option>
+                                <option value="with">With Embedding</option>
+                                <option value="without">Without Embedding</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="sortFilter" class="form-label">Sort By</label>
+                            <select class="form-select" id="sortFilter" onchange="applyFilters()">
+                                <option value="id-asc">ID (Ascending)</option>
+                                <option value="id-desc">ID (Descending)</option>
+                                <option value="title-asc">Title (A-Z)</option>
+                                <option value="title-desc">Title (Z-A)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="documentsLoading" class="text-center py-4" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <div id="documentsContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Document Modal -->
+    <div class="modal fade" id="addModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add New Document</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addDocumentForm">
+                        <div class="mb-3">
+                            <label for="newTitle" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="newTitle" placeholder="Enter document title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newContent" class="form-label">Content</label>
+                            <textarea class="form-control" id="newContent" rows="4" placeholder="Enter document content" required></textarea>
+                        </div>
+                    </form>
+                    <div id="addResult" class="mt-3"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addDocument()">
+                        <i class="bi bi-plus-circle"></i> Add Document
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Document</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editDocumentForm">
+                        <input type="hidden" id="editId">
+                        <div class="mb-3">
+                            <label for="editTitle" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="editTitle" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editContent" class="form-label">Content</label>
+                            <textarea class="form-control" id="editContent" rows="4" required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEdit()">
+                        <i class="bi bi-check-circle"></i> Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let addModalInstance;
+        let editModalInstance;
+        let allDocuments = [];
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAllDocuments();
+            addModalInstance = new bootstrap.Modal(document.getElementById('addModal'));
+            editModalInstance = new bootstrap.Modal(document.getElementById('editModal'));
+        });
+
+        function openAddModal() {
+            document.getElementById('addDocumentForm').reset();
+            document.getElementById('addResult').innerHTML = '';
+            addModalInstance.show();
+        }
+
+        async function loadAllDocuments() {
+            const loadingDiv = document.getElementById('documentsLoading');
+            const container = document.getElementById('documentsContainer');
+            
+            loadingDiv.style.display = 'block';
+            container.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/diagnostics/documents');
+                const data = await response.json();
+
+                allDocuments = data.documents || [];
+                document.getElementById('totalDocs').textContent = `${data.totalDocuments} Documents`;
+
+                applyFilters();
+
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> Error loading documents: ${error.message}
+                    </div>
+                `;
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function applyFilters() {
+            const searchText = document.getElementById('searchFilter').value.toLowerCase();
+            const embeddingFilter = document.getElementById('embeddingFilter').value;
+            const sortFilter = document.getElementById('sortFilter').value;
+            const container = document.getElementById('documentsContainer');
+
+            let filteredDocs = [...allDocuments];
+
+            if (searchText) {
+                filteredDocs = filteredDocs.filter(doc => 
+                    doc.title.toLowerCase().includes(searchText) || 
+                    doc.content.toLowerCase().includes(searchText)
+                );
+            }
+
+            if (embeddingFilter === 'with') {
+                filteredDocs = filteredDocs.filter(doc => doc.hasEmbedding);
+            } else if (embeddingFilter === 'without') {
+                filteredDocs = filteredDocs.filter(doc => !doc.hasEmbedding);
+            }
+
+            filteredDocs.sort((a, b) => {
+                switch(sortFilter) {
+                    case 'id-asc': return a.id - b.id;
+                    case 'id-desc': return b.id - a.id;
+                    case 'title-asc': return a.title.localeCompare(b.title);
+                    case 'title-desc': return b.title.localeCompare(a.title);
+                    default: return 0;
+                }
+            });
+
+            if (filteredDocs.length > 0) {
+                container.innerHTML = filteredDocs.map(doc => {
+                    const statusBadge = doc.hasEmbedding 
+                        ? '<span class="badge bg-success"><i class="bi bi-check-circle"></i> Has Embedding</span>'
+                        : '<span class="badge bg-secondary"><i class="bi bi-x-circle"></i> No Embedding</span>';
+                    
+                    return `
+                        <div class="document-item">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5>
+                                    <span class="badge bg-primary me-2">#${doc.id}</span>
+                                    ${doc.title}
+                                </h5>
+                                <div>
+                                    <span class="badge bg-info me-1">${doc.embeddingDimension}D</span>
+                                    ${statusBadge}
+                                </div>
+                            </div>
+                            <p>${doc.content}</p>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editDocument(${doc.id}, '${doc.title.replace(/'/g, "\\'")}', '${doc.content.replace(/'/g, "\\'")}')">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteDocument(${doc.id})">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                container.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> No documents match your filters.
+                    </div>
+                `;
+            }
+        }
+
+        async function addDocument() {
+            const title = document.getElementById('newTitle').value.trim();
+            const content = document.getElementById('newContent').value.trim();
+            const resultDiv = document.getElementById('addResult');
+
+            if (!title || !content) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> Please fill in both title and content.
+                    </div>
+                `;
+                return;
+            }
+
+            resultDiv.innerHTML = `
+                <div class="alert alert-info">
+                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                    Adding document...
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/diagnostics/documents', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ title, content })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to add document');
+                }
+
+                const data = await response.json();
+
+                resultDiv.innerHTML = `
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle"></i> Document added successfully!
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    addModalInstance.hide();
+                    loadAllDocuments();
+                    document.getElementById('addDocumentForm').reset();
+                    resultDiv.innerHTML = '';
+                }, 1500);
+
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> Error: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function editDocument(id, title, content) {
+            document.getElementById('editId').value = id;
+            document.getElementById('editTitle').value = title;
+            document.getElementById('editContent').value = content;
+            editModalInstance.show();
+        }
+
+        async function saveEdit() {
+            const id = document.getElementById('editId').value;
+            const title = document.getElementById('editTitle').value.trim();
+            const content = document.getElementById('editContent').value.trim();
+
+            if (!title || !content) {
+                alert('Please fill in both title and content.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/diagnostics/documents/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ title, content })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to update document');
+                }
+
+                editModalInstance.hide();
+                loadAllDocuments();
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteDocument(id) {
+            if (!confirm('Are you sure you want to delete this document?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/diagnostics/documents/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to delete document');
+                }
+
+                loadAllDocuments();
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function reseedDatabase() {
+            if (!confirm('This will delete all documents and reload sample data. Continue?')) {
+                return;
+            }
+
+            const container = document.getElementById('documentsContainer');
+            container.innerHTML = `
+                <div class="alert alert-info">
+                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                    Reseeding database...
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/diagnostics/reseed', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                container.innerHTML = `
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle"></i> ${data.message}
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    loadAllDocuments();
+                }, 1000);
+
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> Error: ${error.message}
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

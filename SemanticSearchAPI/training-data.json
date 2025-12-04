@@ -1,0 +1,173 @@
+{
+  "trainingData": [
+    {
+      "category": "Movies & Entertainment",
+      "samples": [
+        "movie film cinema theater screening premiere release blockbuster",
+        "actor actress director producer screenplay script dialogue performance",
+        "character protagonist antagonist villain hero heroine role cast",
+        "plot story narrative arc climax resolution twist ending",
+        "scene shot take camera cinematography editing visual effects",
+        "animation animated cartoon CGI 3D rendering motion picture",
+        "genre drama comedy action thriller horror romance sci-fi fantasy",
+        "award Oscar Emmy Golden Globe nomination winner achievement"
+      ]
+    },
+    {
+      "category": "Superhero / Marvel / DC",
+      "samples": [
+        "superhero hero villain superpower ability strength flight invisibility",
+        "Marvel Cinematic Universe MCU Avengers Infinity Stones Thanos",
+        "Iron Man Tony Stark billionaire genius inventor arc reactor suit armor",
+        "Captain America Steve Rogers super soldier serum shield patriot World War",
+        "Thor Asgard god thunder hammer Mjolnir lightning Norse mythology",
+        "Hulk Bruce Banner gamma radiation green giant transformation rage",
+        "Black Widow Natasha Romanoff spy assassin agent SHIELD",
+        "Spider-Man Peter Parker web slinger teenager Queens New York",
+        "DC Comics Superman Batman Wonder Woman Justice League Gotham Metropolis",
+        "Batman Bruce Wayne Dark Knight Gotham vigilante Joker villain",
+        "Superman Clark Kent Kryptonian alien powers flight strength x-ray vision",
+        "battle fight combat action sequence explosion destruction mayhem",
+        "origin story backstory flashback childhood trauma motivation"
+      ]
+    },
+    {
+      "category": "Family / Animated Movies",
+      "samples": [
+        "family children kids parents siblings friendly wholesome appropriate",
+        "Disney Pixar DreamWorks animation studio classic princess fairy tale",
+        "Toy Story Woody Buzz Lightyear Andy toys come alive adventure",
+        "Finding Nemo Dory Marlin clownfish ocean sea reef fish adventure",
+        "The Lion King Simba Mufasa Scar Pride Lands Africa savanna animals",
+        "Frozen Elsa Anna ice snow magic sister kingdom Arendelle",
+        "Moana ocean voyager demigod Maui Polynesian island adventure",
+        "Inside Out emotions Riley joy sadness anger fear disgust",
+        "Coco Miguel music guitar Day of the Dead Mexico family tradition",
+        "cartoon animated 2D 3D hand-drawn computer-generated colorful vibrant"
+      ]
+    },
+    {
+      "category": "Technology & Programming",
+      "samples": [
+        "programming code software development engineer developer computer",
+        "C# .NET Core Framework ASP.NET Entity Framework LINQ language",
+        "Python Java JavaScript TypeScript Ruby PHP Swift Kotlin language",
+        "API REST GraphQL SOAP endpoint HTTP request response JSON XML",
+        "database SQL NoSQL MongoDB PostgreSQL MySQL SQLite data storage",
+        "web server client frontend backend fullstack application system",
+        "cloud Azure AWS Google Cloud deployment hosting infrastructure",
+        "Git GitHub repository commit branch merge pull request version control",
+        "algorithm data structure array list tree graph hash table queue stack",
+        "object-oriented class object inheritance polymorphism encapsulation abstraction"
+      ]
+    },
+    {
+      "category": "Machine Learning & AI",
+      "samples": [
+        "machine learning ML artificial intelligence AI deep learning neural network",
+        "model training testing validation prediction classification regression",
+        "supervised unsupervised reinforcement learning algorithm optimization",
+        "neural network layer neuron activation function backpropagation gradient",
+        "dataset training data feature label target variable independent dependent",
+        "TensorFlow PyTorch Keras Scikit-learn ML.NET framework library",
+        "natural language processing NLP text tokenization embedding semantic",
+        "embedding vector representation dimension similarity cosine distance",
+        "transformer BERT GPT attention mechanism encoder decoder sequence",
+        "search query retrieval ranking relevance precision recall accuracy"
+      ]
+    },
+    {
+      "category": "Nature & Animals",
+      "samples": [
+        "ocean sea water marine aquatic fish shark whale dolphin coral reef",
+        "jungle rainforest forest trees plants wildlife ecosystem biodiversity",
+        "lion tiger leopard cheetah predator carnivore savanna Africa wildlife",
+        "bird eagle hawk parrot penguin flight feathers nest migration",
+        "insect butterfly bee ant spider beetle wings pollination metamorphosis",
+        "pet dog cat rabbit hamster fish animal companion domestic care",
+        "endangered species conservation habitat protection environment ecology"
+      ]
+    },
+    {
+      "category": "Space & Science",
+      "samples": [
+        "space galaxy universe cosmos star planet moon solar system",
+        "astronaut spaceship rocket NASA ISS International Space Station orbit",
+        "physics chemistry biology science experiment research laboratory study",
+        "atom molecule electron proton neutron particle quantum mechanics",
+        "black hole supernova nebula quasar pulsar astronomy celestial"
+      ]
+    },
+    {
+      "category": "Sports",
+      "samples": [
+        "sports soccer football basketball baseball tennis volleyball game",
+        "player athlete team coach championship tournament league competition",
+        "goal score point basket home run touchdown field court stadium",
+        "Olympics World Cup championship medal gold silver bronze podium"
+      ]
+    },
+    {
+      "category": "Food & Cooking",
+      "samples": [
+        "food cooking recipe ingredients kitchen chef restaurant cuisine dish",
+        "breakfast lunch dinner meal snack dessert appetizer main course",
+        "pizza pasta burger sushi steak salad sandwich soup rice noodles",
+        "bake fry grill roast boil steam saute simmer preparation method",
+        "flavor taste sweet sour salty bitter umami spicy delicious yummy"
+      ]
+    },
+    {
+      "category": "Music",
+      "samples": [
+        "music song melody rhythm beat tempo harmony tune composition",
+        "artist singer musician band orchestra composer conductor performer",
+        "guitar piano drums violin saxophone trumpet flute instrument play",
+        "rock pop jazz classical hip-hop country electronic genre style",
+        "album track single EP LP record release studio session",
+        "concert performance stage show tour festival venue audience live"
+      ]
+    },
+    {
+      "category": "Education",
+      "samples": [
+        "school university college education student teacher professor learn",
+        "class course lecture seminar lesson homework assignment exam test",
+        "degree diploma certificate bachelor master PhD graduation academic",
+        "mathematics math algebra geometry calculus statistics arithmetic",
+        "history geography literature science subject curriculum syllabus"
+      ]
+    },
+    {
+      "category": "Business",
+      "samples": [
+        "business company corporation enterprise organization firm startup",
+        "CEO executive manager director president vice chairman board",
+        "employee staff worker team member colleague coworker office",
+        "market marketing sales customer client product service brand",
+        "profit revenue income expense cost budget financial accounting"
+      ]
+    },
+    {
+      "category": "Health & Medicine",
+      "samples": [
+        "health medicine medical doctor physician nurse hospital clinic care",
+        "disease illness sickness condition symptom diagnosis treatment cure",
+        "medication drug prescription pill tablet capsule dose therapy",
+        "surgery operation procedure anesthesia recovery rehabilitation",
+        "exercise fitness workout gym training cardio strength yoga"
+      ]
+    },
+    {
+      "category": "Travel & Geography",
+      "samples": [
+        "travel trip journey vacation holiday destination tourism adventure",
+        "country nation state city town village capital metropolis urban",
+        "hotel resort accommodation lodging room booking reservation",
+        "airplane flight airport airline pilot passenger terminal gate",
+        "mountain peak summit valley canyon cliff hiking climbing trail",
+        "beach coast shore sand waves surf ocean seaside tropical"
+      ]
+    }
+  ]
+}

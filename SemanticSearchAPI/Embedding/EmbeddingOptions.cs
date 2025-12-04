@@ -2,13 +2,14 @@
 {
     public class EmbeddingOptions
     {
-        public RemoteEmbeddingOptions Remote { get; set; } = new();
+        /// <summary>
+        /// Embedding provider type: "TfIdf" or "Onnx"
+        /// </summary>
+        public string Provider { get; set; } = "TfIdf";
+        
+        /// <summary>
+        /// Path to ONNX model file (only used when Provider = "Onnx")
+        /// </summary>
+        public string OnnxModelPath { get; set; } = "models/all-MiniLM-L6-v2.onnx";
     }
-
-    public class RemoteEmbeddingOptions
-    {
-        public string ApiKey { get; set; } = string.Empty;
-        public string ModelUrl { get; set; } = string.Empty;
-    }
-
 }

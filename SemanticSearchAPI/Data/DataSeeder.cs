@@ -16,7 +16,7 @@ namespace SemanticSearchAPI.Data
                 return;
             }
 
-            logger.LogInformation("Starting data seeding...");
+            logger.LogInformation("Starting data seeding with local ML.NET embeddings...");
 
             var docs = new List<Document>
         {
@@ -143,6 +143,8 @@ namespace SemanticSearchAPI.Data
                 Content = "Soccer is a team sport where players try to score goals by getting the ball into the opponent's net."
             } };
 
+            int successCount = 0;
+
             foreach (var doc in docs)
             {
                 var text = $"{doc.Title}. {doc.Content}";
@@ -150,17 +152,22 @@ namespace SemanticSearchAPI.Data
 
                 try
                 {
+                    logger.LogInformation("Generating local embedding for: {Title}", doc.Title);
                     vector = await embeddingProvider.GetEmbeddingAsync(text);
+                    
                     if (vector == null || vector.Length == 0)
                     {
-                        logger.LogWarning("Embedding provider returned empty vector for document '{Title}', falling back to fake embedding.", doc.Title);
-                        vector = FakeEmbedding.CreateEmbedding(text);
+                        logger.LogError("Embedding provider returned empty vector for document '{Title}'. Skipping.", doc.Title);
+                        continue;
                     }
+
+                    logger.LogDebug("Successfully generated {Dimension}D embedding for: {Title}", vector.Length, doc.Title);
+                    successCount++;
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "Failed to get embedding for document '{Title}', falling back to fake embedding.", doc.Title);
-                    vector = FakeEmbedding.CreateEmbedding(text);
+                    logger.LogError(ex, "Failed to generate embedding for document '{Title}'. Skipping.", doc.Title);
+                    continue;
                 }
 
                 var wrapper = new EmbeddingVector { Values = vector };
@@ -170,15 +177,18 @@ namespace SemanticSearchAPI.Data
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "Failed to serialize embedding for document '{Title}'. Storing empty embedding.", doc.Title);
-                    doc.EmbeddingJson = JsonSerializer.Serialize(new EmbeddingVector { Values = Array.Empty<float>() });
+                    logger.LogError(ex, "Failed to serialize embedding for document '{Title}'. Skipping.", doc.Title);
+                    continue;
                 }
             }
 
-            db.Documents.AddRange(docs);
+            // Only add documents that have embeddings
+            var docsWithEmbeddings = docs.Where(d => !string.IsNullOrEmpty(d.EmbeddingJson)).ToList();
+            
+            db.Documents.AddRange(docsWithEmbeddings);
             await db.SaveChangesAsync();
 
-            logger.LogInformation("Seeding finished: {Count} documents added.", docs.Count);
+            logger.LogInformation("Seeding complete: {Total} documents added with local ML.NET embeddings.", successCount);
         }
     }
 }
