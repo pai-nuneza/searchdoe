@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using SemanticSearchAPI.Data;
 using SemanticSearchAPI.Embedding;
 using SemanticSearchAPI.Models;
@@ -10,40 +11,50 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-// EF Core
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-// Configure embedding options
-builder.Services.Configure<EmbeddingOptions>(
-    builder.Configuration.GetSection("Embedding"));
-
-// Register embedding provider based on configuration
-var embeddingProvider = builder.Configuration["Embedding:Provider"] ?? "TfIdf";
-
-if (embeddingProvider.Equals("Onnx", StringComparison.OrdinalIgnoreCase))
+builder.Services.AddSwaggerGen(options => options.SwaggerDoc("v1", new OpenApiInfo
 {
-    // Use ONNX-based embedding provider (pre-trained neural network)
-    var modelPath = builder.Configuration["Embedding:OnnxModelPath"] ?? "models/all-MiniLM-L6-v2.onnx";
-    
+    Title = "SearchDoe Demo API",
+    Version = "v1",
+    Description = "Search your documents with local ranking and compare it with exact keyword matching."
+}));
+
+// Preserve SQL Server for installations that supply a connection string.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        var databasePath = Path.GetFullPath(
+            builder.Configuration["Database:SqlitePath"] ?? "semantic-search.db",
+            builder.Environment.ContentRootPath);
+        options.UseSqlite(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath
+        }.ToString());
+    }
+    else
+    {
+        options.UseSqlServer(connectionString);
+    }
+});
+
+var embeddingsOptions = builder.Configuration.GetSection("Embedding").Get<EmbeddingOptions>() ?? new();
+var modelPath = Path.GetFullPath(embeddingsOptions.OnnxModelPath, builder.Environment.ContentRootPath);
+var useOnnx = embeddingsOptions.Provider.Equals("Onnx", StringComparison.OrdinalIgnoreCase)
+    || (embeddingsOptions.Provider.Equals("Auto", StringComparison.OrdinalIgnoreCase)
+        && File.Exists(modelPath) && File.Exists(Path.Combine(Path.GetDirectoryName(modelPath)!, "vocab.txt")));
+
+if (useOnnx)
+{
     builder.Services.AddSingleton<IEmbeddingProvider>(sp =>
     {
         var logger = sp.GetRequiredService<ILogger<OnnxEmbeddingProvider>>();
-        return new OnnxEmbeddingProvider(logger, modelPath);
+        return new OnnxEmbeddingProvider(logger, modelPath, embeddingsOptions.OnnxMinimumSimilarity);
     });
-    
-    var logger = builder.Services.BuildServiceProvider().GetRequiredService<ILogger<Program>>();
-    logger.LogInformation("✅ Using ONNX embedding provider with model: {ModelPath}", modelPath);
 }
 else
 {
-    // Use TF-IDF ML.NET embedding provider (default)
     builder.Services.AddSingleton<IEmbeddingProvider, AdvancedLocalEmbeddingProvider>();
-    
-    var logger = builder.Services.BuildServiceProvider().GetRequiredService<ILogger<Program>>();
-    logger.LogInformation("✅ Using ML.NET TF-IDF embedding provider (fast, local)");
 }
 
 var app = builder.Build();
@@ -55,29 +66,27 @@ app.UseStaticFiles();
 // Apply migrations + seed
 using (var scope = app.Services.CreateScope())
 {
-    var log = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    try
-    {
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var embeddingProviderInstance = scope.ServiceProvider.GetRequiredService<IEmbeddingProvider>();
-        var seederLogger = scope.ServiceProvider.GetRequiredService<ILogger<DataSeeder>>();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var embeddings = scope.ServiceProvider.GetRequiredService<IEmbeddingProvider>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<DataSeeder>>();
+    if (db.Database.IsSqlite())
+        await db.Database.EnsureCreatedAsync();
+    else
+        await db.Database.MigrateAsync();
 
-        db.Database.Migrate();
-        await DataSeeder.SeedAsync(db, embeddingProviderInstance, seederLogger);
-
-        log.LogInformation("Database migrations applied and seeding completed.");
-    }
-    catch (Exception ex)
-    {
-        log.LogError(ex, "An error occurred while migrating or seeding the database.");
-    }
+    await DataSeeder.SeedAsync(db, embeddings, logger);
+    await DataSeeder.RefreshEmbeddingsAsync(db, embeddings, logger);
 }
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+    {
+        options.DocumentTitle = "SearchDoe API documentation";
+        options.SwaggerEndpoint("v1/swagger.json", "SearchDoe Demo API v1");
+    });
 }
 
 app.UseHttpsRedirection();

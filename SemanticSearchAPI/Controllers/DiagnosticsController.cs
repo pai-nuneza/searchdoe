@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SemanticSearchAPI.Embedding;
 using SemanticSearchAPI.Models;
@@ -14,52 +14,31 @@ namespace SemanticSearchAPI.Controllers
         private readonly IEmbeddingProvider _embeddingProvider;
         private readonly ILogger<DiagnosticsController> _logger;
         private readonly IWebHostEnvironment _env;
-        private readonly IConfiguration _configuration;
+        private string ProviderName => _embeddingProvider is OnnxEmbeddingProvider ? "Onnx" : "TfIdf";
 
         public DiagnosticsController(
             AppDbContext db, 
             IEmbeddingProvider embeddingProvider, 
             ILogger<DiagnosticsController> logger,
-            IWebHostEnvironment env,
-            IConfiguration configuration)
+            IWebHostEnvironment env)
         {
             _db = db;
             _embeddingProvider = embeddingProvider;
             _logger = logger;
             _env = env;
-            _configuration = configuration;
         }
 
         [HttpGet("environment")]
         public IActionResult GetEnvironment()
         {
-            var connectionString = _configuration.GetConnectionString("DefaultConnection");
             var isProduction = _env.IsProduction();
-            
-            // Mask password in connection string for security
-            var maskedConnectionString = connectionString;
-            if (!string.IsNullOrEmpty(connectionString))
-            {
-                var passwordIndex = connectionString.IndexOf("Password=", StringComparison.OrdinalIgnoreCase);
-                if (passwordIndex >= 0)
-                {
-                    var passwordEndIndex = connectionString.IndexOf(";", passwordIndex);
-                    if (passwordEndIndex > passwordIndex)
-                    {
-                        maskedConnectionString = connectionString.Substring(0, passwordIndex) + 
-                                                "Password=***HIDDEN***" + 
-                                                connectionString.Substring(passwordEndIndex);
-                    }
-                }
-            }
 
             return Ok(new
             {
                 EnvironmentName = _env.EnvironmentName,
                 IsProduction = isProduction,
                 IsDevelopment = _env.IsDevelopment(),
-                ConnectionString = maskedConnectionString,
-                Provider = _configuration["Embedding:Provider"] ?? "TfIdf",
+                Provider = ProviderName,
                 Status = isProduction ? "✅ Running in PRODUCTION mode" : "⚠️ Running in DEVELOPMENT mode"
             });
         }
@@ -152,15 +131,13 @@ namespace SemanticSearchAPI.Controllers
                 }
 
                 _logger.LogInformation("Successfully generated {Dimension}D local embedding for document: {Title}", vector.Length, doc.Title);
+                doc.EmbeddingJson = EmbeddingVector.Serialize(_embeddingProvider.ModelId, vector);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to generate embedding for document: {Title}", doc.Title);
-                return StatusCode(500, new { Message = "Failed to generate embedding.", Error = ex.Message });
+                return StatusCode(500, new { Message = "Failed to generate embedding." });
             }
-
-            var wrapper = new EmbeddingVector { Values = vector };
-            doc.EmbeddingJson = JsonSerializer.Serialize(wrapper);
 
             _db.Documents.Add(doc);
             await _db.SaveChangesAsync();
@@ -205,15 +182,13 @@ namespace SemanticSearchAPI.Controllers
                 }
 
                 _logger.LogInformation("Successfully regenerated {Dimension}D local embedding for document ID: {Id}", vector.Length, id);
+                doc.EmbeddingJson = EmbeddingVector.Serialize(_embeddingProvider.ModelId, vector);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to regenerate embedding for document ID: {Id}", id);
-                return StatusCode(500, new { Message = "Failed to generate embedding.", Error = ex.Message });
+                return StatusCode(500, new { Message = "Failed to generate embedding." });
             }
-
-            var wrapper = new EmbeddingVector { Values = vector };
-            doc.EmbeddingJson = JsonSerializer.Serialize(wrapper);
 
             await _db.SaveChangesAsync();
 
@@ -266,8 +241,7 @@ namespace SemanticSearchAPI.Controllers
                     doc.Id,
                     doc.Title,
                     EmbeddingDimension = dimension,
-                    HasEmbedding = dimension > 0,
-                    IsProbablyFake = dimension == 384
+                    HasEmbedding = dimension > 0
                 };
             }).ToList();
 
@@ -284,6 +258,7 @@ namespace SemanticSearchAPI.Controllers
         {
             _logger.LogInformation("Manual reseed requested. Clearing existing documents...");
 
+            await using var transaction = await _db.Database.BeginTransactionAsync();
             _db.Documents.RemoveRange(_db.Documents);
             await _db.SaveChangesAsync();
 
@@ -292,6 +267,7 @@ namespace SemanticSearchAPI.Controllers
             var seederLogger = HttpContext.RequestServices.GetRequiredService<ILogger<SemanticSearchAPI.Data.DataSeeder>>();
             await Data.DataSeeder.SeedAsync(_db, _embeddingProvider, seederLogger);
 
+            await transaction.CommitAsync();
             _logger.LogInformation("Reseed complete.");
 
             return Ok(new { Message = "Database reseeded successfully." });
@@ -318,51 +294,18 @@ namespace SemanticSearchAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to get test embedding.");
-                return StatusCode(500, new { Message = "Failed to get embedding", Error = ex.Message });
+                return StatusCode(500, new { Message = "Failed to get embedding" });
             }
         }
 
         [HttpGet("config-check")]
-        public IActionResult CheckConfiguration([FromServices] IConfiguration configuration)
+        public IActionResult CheckConfiguration()
         {
-            var provider = configuration["Embedding:Provider"] ?? "TfIdf";
-            
-            if (provider.Equals("Onnx", StringComparison.OrdinalIgnoreCase))
+            return Ok(new
             {
-                var modelPath = configuration["Embedding:OnnxModelPath"] ?? "models/all-MiniLM-L6-v2.onnx";
-                return Ok(new
-                {
-                    Provider = "ONNX Runtime",
-                    EmbeddingDimension = 384,
-                    Message = "✅ Using ONNX neural network embeddings - maximum accuracy!",
-                    ModelPath = modelPath,
-                    Features = new[]
-                    {
-                        "Pre-trained transformer model (all-MiniLM-L6-v2)",
-                        "6-layer neural network",
-                        "384-dimensional embeddings",
-                        "95%+ semantic accuracy",
-                        "Trained on 1 billion+ sentence pairs"
-                    }
-                });
-            }
-            else
-            {
-                return Ok(new
-                {
-                    Provider = "Local ML.NET",
-                    EmbeddingDimension = 384,
-                    Message = "✅ Using local embeddings - fast, free, and offline!",
-                    Features = new[]
-                    {
-                        "Word-level semantic embeddings",
-                        "Character n-grams for typo tolerance",
-                        "Semantic category clustering",
-                        "Contextual bigrams and trigrams",
-                        "Syntactic features"
-                    }
-                });
-            }
+                Provider = ProviderName,
+                EmbeddingDimension = 384
+            });
         }
 
         [HttpGet("database-status")]
@@ -418,7 +361,7 @@ namespace SemanticSearchAPI.Controllers
 
             return Ok(new
             {
-                Provider = "Local ML.NET",
+                Provider = ProviderName,
                 TotalDocuments = totalDocs,
                 DocumentsWithEmbeddings = docsWithEmbeddings,
                 DocumentsWithoutEmbeddings = docsWithoutEmbeddings,

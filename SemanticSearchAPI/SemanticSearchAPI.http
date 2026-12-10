@@ -1,6 +1,19 @@
-@SemanticSearchAPI_HostAddress = http://localhost:5156
+﻿@SemanticSearchAPI_HostAddress = http://localhost:5156
 
-GET {{SemanticSearchAPI_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{SemanticSearchAPI_HostAddress}}/api/search/compare
+Content-Type: application/json
+
+{
+  "query": "database ORM",
+  "topK": 5
+}
 
 ###
+
+POST {{SemanticSearchAPI_HostAddress}}/api/search
+Content-Type: application/json
+
+{
+  "query": "sea adventure",
+  "topK": 5
+}

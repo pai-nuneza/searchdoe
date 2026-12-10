@@ -3,13 +3,16 @@
     public class EmbeddingOptions
     {
         /// <summary>
-        /// Embedding provider type: "TfIdf" or "Onnx"
+        /// Auto uses the local ONNX files when present, otherwise it uses TF-IDF.
         /// </summary>
-        public string Provider { get; set; } = "TfIdf";
+        public string Provider { get; set; } = "Auto";
         
         /// <summary>
-        /// Path to ONNX model file (only used when Provider = "Onnx")
+        /// Path to the ONNX model. Its matching vocab.txt goes in the same directory.
         /// </summary>
-        public string OnnxModelPath { get; set; } = "models/all-MiniLM-L6-v2.onnx";
+        public string OnnxModelPath { get; set; } = "embedding-models/all-MiniLM-L6-v2.onnx";
+
+        /// <summary>Minimum cosine similarity for results retrieved from ONNX embeddings.</summary>
+        public float OnnxMinimumSimilarity { get; set; } = 0.30f;
     }
 }

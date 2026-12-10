@@ -3,126 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Semantic Search - Diagnostics</title>
+    <title>Diagnostics | SearchDoe</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
-        :root {
-            --sidebar-width: 240px;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: #f8f9fa;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-            min-height: 100vh;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: var(--sidebar-width);
-            height: 100vh;
-            background-color: #fff;
-            border-right: 1px solid #dee2e6;
-            padding: 24px 0;
-            z-index: 1000;
-            overflow-y: auto;
-        }
-
-        .sidebar-brand {
-            padding: 0 24px 24px;
-            margin-bottom: 24px;
-            border-bottom: 1px solid #dee2e6;
-        }
-
-        .sidebar-brand h4 {
-            color: #212529;
-            font-size: 20px;
-            font-weight: 600;
-            margin: 0;
-        }
-
-        .nav-menu {
-            list-style: none;
-            padding: 0;
-        }
-
-        .nav-item {
-            margin-bottom: 4px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            padding: 12px 24px;
-            color: #6c757d;
-            text-decoration: none;
-            transition: all 0.2s;
-            border-left: 3px solid transparent;
-        }
-
-        .nav-link:hover {
-            color: #212529;
-            background-color: #f8f9fa;
-        }
-
-        .nav-link.active {
-            color: #0d6efd;
-            background-color: #e7f1ff;
-            border-left-color: #0d6efd;
-        }
-
-        .nav-link i {
-            font-size: 20px;
-            width: 24px;
-            margin-right: 16px;
-        }
-
-        /* Mobile Toggle */
-        .sidebar-toggle {
-            display: none;
-            position: fixed;
-            top: 16px;
-            left: 16px;
-            z-index: 1001;
-            background-color: #fff;
-            border: 1px solid #dee2e6;
-            color: #212529;
-            padding: 8px 12px;
-            border-radius: 6px;
-        }
-
-        /* Main Content */
-        .main-content {
-            margin-left: var(--sidebar-width);
-            padding: 32px;
-            min-height: 100vh;
-        }
-
-        .page-header {
-            margin-bottom: 32px;
-        }
-
-        .page-header h1 {
-            font-size: 32px;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #212529;
-        }
-
-        .page-header p {
-            color: #6c757d;
-            margin: 0;
-        }
-
         /* Cards */
         .card {
             border: 1px solid #dee2e6;
@@ -188,83 +72,41 @@
             overflow-y: auto;
         }
 
-        /* Mobile Responsive */
-        @media (max-width: 768px) {
-            .sidebar {
-                transform: translateX(-100%);
-                transition: transform 0.3s;
-            }
-
-            .sidebar.show {
-                transform: translateX(0);
-            }
-
-            .sidebar-toggle {
-                display: block;
-            }
-
-            .main-content {
-                margin-left: 0;
-                padding: 80px 16px 16px;
-            }
-        }
     </style>
+    <link rel="stylesheet" href="/search.css">
 </head>
-<body>
-    <!-- Mobile Toggle -->
-    <button class="sidebar-toggle" onclick="toggleSidebar()">
-        <i class="bi bi-list"></i>
-    </button>
+<body class="workspace">
+    <header class="site-header">
+        <nav class="container site-nav" aria-label="Main navigation">
+            <a class="brand" href="/" aria-label="SearchDoe home"><span class="brand-mark" aria-hidden="true"></span>SearchDoe</a>
+            <div class="nav-links">
+                <a href="/#demo">Search</a>
+                <a href="/records.html">Records</a>
+                <a href="/diagnostics.html" aria-current="page">Diagnostics</a>
+            </div>
+        </nav>
+    </header>
 
-    <!-- Sidebar -->
-    <nav class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <h4><i class="bi bi-search"></i> Search Tool</h4>
-        </div>
-        <ul class="nav-menu">
-            <li class="nav-item">
-                <a class="nav-link" href="index.html">
-                    <i class="bi bi-search"></i>
-                    <span>Search</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="records.html">
-                    <i class="bi bi-table"></i>
-                    <span>Records</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link active" href="diagnostics.html">
-                    <i class="bi bi-gear"></i>
-                    <span>Diagnostics</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Main Content -->
-    <div class="main-content">
+    <div class="container workspace-content" role="main">
         <div class="page-header">
             <h1>Diagnostics & Testing</h1>
-            <p>Test embeddings and view system statistics</p>
+            <p>Inspect search embeddings and the documents stored in the database.</p>
         </div>
 
         <!-- Information Section -->
         <div class="info-section">
-            <h3><i class="bi bi-info-circle-fill"></i> About This Tool</h3>
+            <h3><i class="bi bi-info-circle-fill"></i> Local embeddings</h3>
             <p class="mb-3">
-                This tool demonstrates semantic search capabilities using <strong>Hugging Face embeddings</strong>. 
-                The system converts text into high-dimensional vectors (embeddings) to enable intelligent similarity-based search.
+                The app runs the configured embedding provider locally. Use the test below to inspect the vector it generates for a phrase.
             </p>
             <div class="row">
                 <div class="col-md-4">
                     <h6><i class="bi bi-cpu"></i> Embedding Provider</h6>
-                    <p>Hugging Face Models</p>
+                    <p>Local MiniLM or ML.NET TF-IDF</p>
                 </div>
                 <div class="col-md-4">
                     <h6><i class="bi bi-diagram-3"></i> Vector Dimension</h6>
-                    <p>384-dimensional embeddings</p>
+                    <p>384 values for either provider</p>
                 </div>
                 <div class="col-md-4">
                     <h6><i class="bi bi-lightning-charge"></i> Technology</h6>
@@ -310,8 +152,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('show');
+        function escapeHtml(value) {
+            const element = document.createElement('span');
+            element.textContent = value;
+            return element.innerHTML;
         }
 
         async function testEmbedding() {
@@ -354,7 +198,7 @@
                         <div class="alert alert-success">
                             <h5><i class="bi bi-check-circle"></i> Embedding Generated Successfully!</h5>
                             <hr>
-                            <p><strong>Text:</strong> ${data.text}</p>
+                            <p><strong>Text:</strong> ${escapeHtml(data.text)}</p>
                             <p><strong>Dimension:</strong> <span class="badge bg-info">${data.embeddingDimension}D</span></p>
                             <p><strong>First 10 Values:</strong></p>
                             <div class="embedding-preview">
@@ -369,7 +213,7 @@
             } catch (error) {
                 resultDiv.innerHTML = `
                     <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle"></i> <strong>Error:</strong> ${error.message}
+                        <i class="bi bi-exclamation-triangle"></i> <strong>Error:</strong> ${escapeHtml(error.message)}
                     </div>
                 `;
             }
@@ -403,17 +247,15 @@
                                     <th>Title</th>
                                     <th>Dimension</th>
                                     <th>Has Embedding</th>
-                                    <th>Type</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 ${data.documents.map(doc => `
                                     <tr>
                                         <td>${doc.id}</td>
-                                        <td>${doc.title}</td>
+                                        <td>${escapeHtml(doc.title)}</td>
                                         <td><span class="badge bg-info">${doc.embeddingDimension}D</span></td>
                                         <td>${doc.hasEmbedding ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-secondary">No</span>'}</td>
-                                        <td>${doc.isProbablyFake ? '<span class="badge bg-danger">Fake</span>' : '<span class="badge bg-success">Real</span>'}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -426,7 +268,7 @@
             } catch (error) {
                 resultDiv.innerHTML = `
                     <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle"></i> <strong>Error:</strong> ${error.message}
+                        <i class="bi bi-exclamation-triangle"></i> <strong>Error:</strong> ${escapeHtml(error.message)}
                     </div>
                 `;
             }

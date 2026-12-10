@@ -3,126 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Semantic Search - Records</title>
+    <title>Records | SearchDoe</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
-        :root {
-            --sidebar-width: 240px;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: #f8f9fa;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-            min-height: 100vh;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: var(--sidebar-width);
-            height: 100vh;
-            background-color: #fff;
-            border-right: 1px solid #dee2e6;
-            padding: 24px 0;
-            z-index: 1000;
-            overflow-y: auto;
-        }
-
-        .sidebar-brand {
-            padding: 0 24px 24px;
-            margin-bottom: 24px;
-            border-bottom: 1px solid #dee2e6;
-        }
-
-        .sidebar-brand h4 {
-            color: #212529;
-            font-size: 20px;
-            font-weight: 600;
-            margin: 0;
-        }
-
-        .nav-menu {
-            list-style: none;
-            padding: 0;
-        }
-
-        .nav-item {
-            margin-bottom: 4px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            padding: 12px 24px;
-            color: #6c757d;
-            text-decoration: none;
-            transition: all 0.2s;
-            border-left: 3px solid transparent;
-        }
-
-        .nav-link:hover {
-            color: #212529;
-            background-color: #f8f9fa;
-        }
-
-        .nav-link.active {
-            color: #0d6efd;
-            background-color: #e7f1ff;
-            border-left-color: #0d6efd;
-        }
-
-        .nav-link i {
-            font-size: 20px;
-            width: 24px;
-            margin-right: 16px;
-        }
-
-        /* Mobile Toggle */
-        .sidebar-toggle {
-            display: none;
-            position: fixed;
-            top: 16px;
-            left: 16px;
-            z-index: 1001;
-            background-color: #fff;
-            border: 1px solid #dee2e6;
-            color: #212529;
-            padding: 8px 12px;
-            border-radius: 6px;
-        }
-
-        /* Main Content */
-        .main-content {
-            margin-left: var(--sidebar-width);
-            padding: 32px;
-            min-height: 100vh;
-        }
-
-        .page-header {
-            margin-bottom: 32px;
-        }
-
-        .page-header h1 {
-            font-size: 32px;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #212529;
-        }
-
-        .page-header p {
-            color: #6c757d;
-            margin: 0;
-        }
-
         /* Cards */
         .card {
             border: 1px solid #dee2e6;
@@ -184,79 +68,38 @@
             border: 1px solid #dee2e6;
         }
 
-        /* Mobile Responsive */
-        @media (max-width: 768px) {
-            .sidebar {
-                transform: translateX(-100%);
-                transition: transform 0.3s;
-            }
-
-            .sidebar.show {
-                transform: translateX(0);
-            }
-
-            .sidebar-toggle {
-                display: block;
-            }
-
-            .main-content {
-                margin-left: 0;
-                padding: 80px 16px 16px;
-            }
-        }
     </style>
+    <link rel="stylesheet" href="/search.css">
 </head>
-<body>
-    <!-- Mobile Toggle -->
-    <button class="sidebar-toggle" onclick="toggleSidebar()">
-        <i class="bi bi-list"></i>
-    </button>
+<body class="workspace">
+    <header class="site-header">
+        <nav class="container site-nav" aria-label="Main navigation">
+            <a class="brand" href="/" aria-label="SearchDoe home"><span class="brand-mark" aria-hidden="true"></span>SearchDoe</a>
+            <div class="nav-links">
+                <a href="/#demo">Search</a>
+                <a href="/records.html" aria-current="page">Records</a>
+                <a href="/diagnostics.html">Diagnostics</a>
+            </div>
+        </nav>
+    </header>
 
-    <!-- Sidebar -->
-    <nav class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <h4><i class="bi bi-search"></i> Search Tool</h4>
-        </div>
-        <ul class="nav-menu">
-            <li class="nav-item">
-                <a class="nav-link" href="index.html">
-                    <i class="bi bi-search"></i>
-                    <span>Search</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link active" href="records.html">
-                    <i class="bi bi-table"></i>
-                    <span>Records</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="diagnostics.html">
-                    <i class="bi bi-gear"></i>
-                    <span>Diagnostics</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Main Content -->
-    <div class="main-content">
+    <div class="container workspace-content" role="main">
         <div class="page-header">
             <h1>Document Records</h1>
-            <p>Manage all documents in your semantic search database</p>
+            <p>Add, edit, or remove documents from your search collection.</p>
         </div>
 
         <!-- All Documents Section -->
         <div class="card">
             <div class="card-header">
-                <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
                     <h4><i class="bi bi-database"></i> All Documents</h4>
                     <div>
                         <span class="badge bg-secondary me-2" id="totalDocs">0 Documents</span>
                         <button class="btn btn-sm btn-primary" onclick="openAddModal()">
                             <i class="bi bi-plus-circle"></i> Add
                         </button>
-                        <button class="btn btn-sm btn-outline-secondary" onclick="loadAllDocuments()">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="loadAllDocuments()" aria-label="Refresh documents">
                             <i class="bi bi-arrow-clockwise"></i>
                         </button>
                         <button class="btn btn-sm btn-warning" onclick="reseedDatabase()">
@@ -369,13 +212,15 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        function escapeHtml(value) {
+            const element = document.createElement('span');
+            element.textContent = value;
+            return element.innerHTML;
+        }
+
         let addModalInstance;
         let editModalInstance;
         let allDocuments = [];
-
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('show');
-        }
 
         document.addEventListener('DOMContentLoaded', function() {
             loadAllDocuments();
@@ -408,7 +253,7 @@
             } catch (error) {
                 container.innerHTML = `
                     <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle"></i> Error loading documents: ${error.message}
+                        <i class="bi bi-exclamation-triangle"></i> Error loading documents: ${escapeHtml(error.message)}
                     </div>
                 `;
             } finally {
@@ -458,16 +303,16 @@
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <h5>
                                     <span class="badge bg-primary me-2">#${doc.id}</span>
-                                    ${doc.title}
+                                    ${escapeHtml(doc.title)}
                                 </h5>
                                 <div>
                                     <span class="badge bg-info me-1">${doc.embeddingDimension}D</span>
                                     ${statusBadge}
                                 </div>
                             </div>
-                            <p>${doc.content}</p>
+                            <p>${escapeHtml(doc.content)}</p>
                             <div class="btn-group" role="group">
-                                <button class="btn btn-sm btn-outline-primary" onclick="editDocument(${doc.id}, '${doc.title.replace(/'/g, "\\'")}', '${doc.content.replace(/'/g, "\\'")}')">
+                                <button class="btn btn-sm btn-outline-primary" data-edit-id="${doc.id}">
                                     <i class="bi bi-pencil"></i> Edit
                                 </button>
                                 <button class="btn btn-sm btn-outline-danger" onclick="deleteDocument(${doc.id})">
@@ -477,6 +322,10 @@
                         </div>
                     `;
                 }).join('');
+                container.querySelectorAll('[data-edit-id]').forEach(button => {
+                    const doc = filteredDocs.find(item => item.id === Number(button.dataset.editId));
+                    button.addEventListener('click', () => editDocument(doc.id, doc.title, doc.content));
+                });
             } else {
                 container.innerHTML = `
                     <div class="alert alert-info">
@@ -538,7 +387,7 @@
             } catch (error) {
                 resultDiv.innerHTML = `
                     <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle"></i> Error: ${error.message}
+                        <i class="bi bi-exclamation-triangle"></i> Error: ${escapeHtml(error.message)}
                     </div>
                 `;
             }
@@ -625,7 +474,7 @@
 
                 container.innerHTML = `
                     <div class="alert alert-success">
-                        <i class="bi bi-check-circle"></i> ${data.message}
+                        <i class="bi bi-check-circle"></i> ${escapeHtml(data.message)}
                     </div>
                 `;
 
@@ -636,7 +485,7 @@
             } catch (error) {
                 container.innerHTML = `
                     <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle"></i> Error: ${error.message}
+                        <i class="bi bi-exclamation-triangle"></i> Error: ${escapeHtml(error.message)}
                     </div>
                 `;
             }

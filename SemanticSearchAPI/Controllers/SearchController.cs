@@ -1,136 +1,95 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SearchDoe;
 using SemanticSearchAPI.Embedding;
 using SemanticSearchAPI.Models;
-using System.Text.Json;
 
-namespace SemanticSearchAPI.Controllers
+namespace SemanticSearchAPI.Controllers;
+
+public class SearchRequest
 {
+    [Required, StringLength(500)]
+    public string Query { get; set; } = string.Empty;
 
-    public class SearchRequest
+    [Range(1, 100)]
+    public int TopK { get; set; } = 5;
+}
+
+public record SearchResultDto(int Id, string Title, string Content, float Score, int EmbeddingDimension);
+
+[ApiController]
+[Route("api/[controller]")]
+public class SearchController(
+    AppDbContext db,
+    IEmbeddingProvider embeddingProvider,
+    ILogger<SearchController> logger) : ControllerBase
+{
+    [HttpPost]
+    public async Task<ActionResult<List<SearchResultDto>>> Search(SearchRequest request, CancellationToken cancellationToken)
     {
-        public string Query { get; set; } = string.Empty;
-        public int TopK { get; set; } = 5;
-    }
-
-    public class SearchResultDto
-    {
-        public int Id { get; set; }
-        public string Title { get; set; } = string.Empty;
-        public string Content { get; set; } = string.Empty;
-        public float Score { get; set; }
-        public int EmbeddingDimension { get; set; }
-    }
-
-
-    [ApiController]
-    [Route("api/[controller]")]
-    public class SearchController : ControllerBase
-    {
-        private readonly AppDbContext _db;
-        private readonly IEmbeddingProvider _embeddingProvider;
-        private readonly ILogger<SearchController> _logger;
-
-        public SearchController(AppDbContext db, IEmbeddingProvider embeddingProvider, ILogger<SearchController> logger)
+        var docs = await db.Documents.AsNoTracking().ToListAsync(cancellationToken);
+        try
         {
-            _db = db;
-            _embeddingProvider = embeddingProvider;
-            _logger = logger;
+            return Ok(await RankVectorsAsync(docs, request, cancellationToken));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Vector search failed");
+            return Problem("Vector search failed.");
+        }
+    }
+
+    [HttpPost("compare")]
+    public async Task<IActionResult> Compare(SearchRequest request, CancellationToken cancellationToken)
+    {
+        var docs = await db.Documents.AsNoTracking().ToListAsync(cancellationToken);
+        try
+        {
+            var vector = await RankVectorsAsync(docs, request, cancellationToken);
+            var keyword = SearchRanking.RankKeywords(docs.Select(ToSearchDocument), request.Query, request.TopK)
+                .Select(ToResultDto);
+
+            return Ok(new { keyword, vector });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Search comparison failed");
+            return Problem("Search comparison failed.");
+        }
+    }
+
+    private async Task<List<SearchResultDto>> RankVectorsAsync(
+        List<Document> docs, SearchRequest request, CancellationToken cancellationToken)
+    {
+        var query = await embeddingProvider.GetEmbeddingAsync(request.Query.Trim(), cancellationToken);
+        var modelId = embeddingProvider.ModelId;
+        var vectors = new List<(SearchDocument Document, float[] Vector)>(docs.Count);
+        foreach (var doc in docs)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var vector = EmbeddingVector.ReadCurrent(doc.EmbeddingJson, modelId)
+                ?? await embeddingProvider.GetEmbeddingAsync($"{doc.Title}. {doc.Content}", cancellationToken);
+            vectors.Add((ToSearchDocument(doc), vector));
         }
 
-        [HttpPost]
-        public async Task<ActionResult<List<SearchResultDto>>> Search([FromBody] SearchRequest request)
+        var wordMatches = SearchRanking.RankLocal(vectors, request.Query, query, request.TopK, cancellationToken);
+        if (embeddingProvider is OnnxEmbeddingProvider onnx)
         {
-            if (string.IsNullOrWhiteSpace(request.Query))
-                return BadRequest("Query is required.");
-
-            float[] queryVector;
-            
-            try
-            {
-                queryVector = await _embeddingProvider.GetEmbeddingAsync(request.Query);
-                
-                if (queryVector == null || queryVector.Length == 0)
-                {
-                    _logger.LogError("Embedding provider returned empty or null vector for search query: {Query}", request.Query);
-                    return StatusCode(500, new { Message = "Failed to generate embedding for search query. The embedding provider returned an empty vector." });
-                }
-                
-                _logger.LogInformation("Query embedding dimension: {Dimension}", queryVector.Length);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to generate embedding for search query: {Query}", request.Query);
-                return StatusCode(500, new { Message = "Failed to generate embedding for search query.", Error = ex.Message });
-            }
-
-            var docs = await _db.Documents.AsNoTracking().ToListAsync();
-
-            _logger.LogInformation("Found {Count} documents in database", docs.Count);
-
-            var results = new List<SearchResultDto>();
-
-            foreach (var doc in docs)
-            {
-                EmbeddingVector? wrapper = null;
-                
-                try
-                {
-                    wrapper = JsonSerializer.Deserialize<EmbeddingVector>(doc.EmbeddingJson);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to deserialize embedding for document ID: {Id}", doc.Id);
-                    continue;
-                }
-                
-                if (wrapper?.Values == null || wrapper.Values.Length == 0)
-                {
-                    _logger.LogWarning("Document ID {Id} has no valid embedding, skipping from search results", doc.Id);
-                    continue;
-                }
-
-                var score = CosineSimilarity(queryVector, wrapper.Values);
-
-                _logger.LogDebug("Document ID {Id} ('{Title}'): Score = {Score}", doc.Id, doc.Title, score);
-
-                results.Add(new SearchResultDto
-                {
-                    Id = doc.Id,
-                    Title = doc.Title,
-                    Content = doc.Content,
-                    Score = score,
-                    EmbeddingDimension = wrapper.Values.Length
-                });
-            }
-
-            _logger.LogInformation("Processed {Count} documents with valid embeddings", results.Count);
-
-            var topResults = results
-                .OrderByDescending(r => r.Score)
+            var semanticMatches = SearchRanking.RankVectors(vectors, query, request.TopK, cancellationToken)
+                .Where(hit => hit.Score >= onnx.MinimumSimilarity);
+            return semanticMatches.Concat(wordMatches)
+                .DistinctBy(hit => hit.Document.Id)
                 .Take(request.TopK)
+                .Select(ToResultDto)
                 .ToList();
-
-            _logger.LogInformation("Returning {Count} results. Top score: {TopScore}", topResults.Count, topResults.FirstOrDefault()?.Score ?? 0);
-
-            return Ok(topResults);
         }
 
-        private static float CosineSimilarity(float[] a, float[] b)
-        {
-            if (a.Length != b.Length) return 0f;
-
-            float dot = 0, normA = 0, normB = 0;
-            for (int i = 0; i < a.Length; i++)
-            {
-                dot += a[i] * b[i];
-                normA += a[i] * a[i];
-                normB += b[i] * b[i];
-            }
-
-            if (normA == 0 || normB == 0) return 0f;
-
-            return dot / (MathF.Sqrt(normA) * MathF.Sqrt(normB));
-        }
+        return wordMatches.Select(ToResultDto).ToList();
     }
+
+    private static SearchDocument ToSearchDocument(Document doc) => new(doc.Id, doc.Title, doc.Content);
+
+    private static SearchResultDto ToResultDto(SearchHit hit) =>
+        new(hit.Document.Id, hit.Document.Title, hit.Document.Content, hit.Score, hit.EmbeddingDimension);
 }

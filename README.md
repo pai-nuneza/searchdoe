@@ -1,339 +1,98 @@
-# Semantic Search API
+# SearchDoe
 
-A .NET 8 Web API demonstrating **semantic search** using vector embeddings from Hugging Face's free inference API. Search documents by meaning rather than exact keyword matches.
+> [!IMPORTANT]
+> **Project on hold.** Active development is paused. The local demo, .NET SDK preview, and relevance benchmark are available to run from this repository.
 
-## ?? What This Project Does
+SearchDoe adds typo-tolerant document search to the data your app already has. The first SDK preview runs locally in .NET. The ASP.NET Core demo shows one relevance-ranked list with highlights, and its benchmark measures how that ranking compares with exact keyword matching.
 
-This API allows you to search through text documents using **semantic similarity** instead of traditional keyword matching. For example:
-- Search for "billionaire superhero" and find documents about Iron Man/Tony Stark
-- Search for "animated ocean movie" and find Finding Nemo
-- Search for "fruits" and find documents about apples and bananas
+The project starts with a reproducible local baseline for search relevance. The goal is to measure how it compares with a dedicated search engine on the same corpus and queries, including ranking quality and response time. The sample benchmark covers the two local methods.
 
-The API converts text into numerical vectors (embeddings) using a machine learning model, then finds similar documents by comparing vector similarity.
+## Try the .NET package
 
-## ??? Architecture
+Build the preview NuGet package from this repository with the .NET 8 SDK.
 
-```
-???????????????????
-?   Frontend      ?  Simple HTML/JS test UI
-?  (wwwroot/)     ?
-???????????????????
-         ?
-    ????????????????????????????????????????????
-    ?   ASP.NET Core Web API (.NET 8)         ?
-    ?                                          ?
-    ?  ????????????????   ????????????????????
-    ?  ? Controllers  ?   ? Diagnostics     ??
-    ?  ? - Search     ?   ? - Check embeddings??
-    ?  ? - Diagnostics?   ? - Reseed        ??
-    ?  ????????????????   ????????????????????
-    ?         ?                                ?
-    ?  ????????????????????????????????????????
-    ?  ?  IEmbeddingProvider                 ??
-    ?  ?  - RemoteEmbeddingProvider          ??
-    ?  ?    (calls Hugging Face API)         ??
-    ?  ?  - FakeEmbedding (fallback)         ??
-    ?  ????????????????????????????????????????
-    ?         ?                                ?
-    ?  ????????????????????????????????????????
-    ?  ?  Entity Framework Core + SQL Server ??
-    ?  ?  - Documents table                  ??
-    ?  ?  - Embeddings stored as JSON        ??
-    ?  ????????????????????????????????????????
-    ????????????????????????????????????????????
-                     ?
-                     ? HTTP POST
-                     ?
-         ?????????????????????????????
-         ?  Hugging Face Inference   ?
-         ?  sentence-transformers/   ?
-         ?  all-MiniLM-L6-v2         ?
-         ?  (Free tier)              ?
-         ?????????????????????????????
+```sh
+dotnet pack SearchDoe/SearchDoe.csproj -c Release
 ```
 
-## ?? Key Components
+From your .NET 8 application directory, add SearchDoe and restore from the build output and NuGet.org. Replace `<repo>` with the path to your checkout.
 
-### 1. **Embedding Provider** (`Embedding/RemoteEmbeddingProvider.cs`)
-- Calls Hugging Face's free inference API to convert text ? 384-dimensional vectors
-- Uses `sentence-transformers/all-MiniLM-L6-v2` model (384 dimensions)
-- Implements retry logic (3 attempts) for transient failures
-- Falls back to fake embeddings if remote API is unavailable
+```sh
+dotnet add package SearchDoe --version 0.1.0-preview.3 --no-restore
+dotnet restore --source "<repo>/SearchDoe/bin/Release" --source https://api.nuget.org/v3/index.json
+```
 
-### 2. **Data Seeder** (`Data/DataSeeder.cs`)
-- Automatically seeds 23 sample documents on first run:
-  - Technical docs (ASP.NET Core, EF Core)
-  - Family movies (Toy Story, Finding Nemo, The Lion King)
-  - Marvel movies (Iron Man, Avengers, Thor, Captain America)
-  - DC movies (Superman, Batman)
-  - Simple concepts (fruits, pets, colors, sports)
-- Generates embeddings for all documents using the embedding provider
+The preview package builds locally. See the [C# quickstart](SearchDoe/README.md) for how to create an in-memory index and compare the results on your own documents.
 
-### 3. **Search Controller** (`Controllers/SearchController.cs`)
-- Accepts a query string and `topK` parameter
-- Converts query to embedding vector
-- Computes **cosine similarity** between query vector and all document vectors
-- Returns top-K most similar documents ranked by score
+## Run locally
 
-### 4. **Diagnostics Controller** (`Controllers/DiagnosticsController.cs`)
-- `/api/diagnostics/embeddings` - Check if documents have real or fake embeddings
-- `/api/diagnostics/reseed` - Delete and regenerate all embeddings
-- `/api/diagnostics/test-embedding` - Test the Hugging Face API connection
+Install a .NET 8 SDK, then run:
 
-### 5. **Frontend** (`wwwroot/index.html`)
-- Simple HTML/JS interface for testing searches
-- Diagnostic tools to verify embeddings and reseed database
+```sh
+git clone https://github.com/pai-nuneza/SemanticSearchAPI.git
+cd SemanticSearchAPI
+dotnet run --project SemanticSearchAPI --launch-profile http
+```
 
-## ?? Getting Started
+Open [the search demo](http://localhost:5156/) or [Swagger](http://localhost:5156/swagger). The app creates a SQLite file in the project directory and seeds 42 documents in a new database. The local demo needs no model download, API key, or database server. NuGet packages are restored on the first build.
 
-### Prerequisites
-- .NET 8 SDK
-- SQL Server (LocalDB or Express)
-- Hugging Face account (free)
+Start with **billioinare**. The local ranker puts Tony Stark first on the bundled collection. Try **hero** to see highlighted matches in documents, including related forms such as **superhero**. Use **Records** to add or edit documents and see how the new text ranks.
 
-### Setup
+For an existing SQL Server installation, supply its connection string with the `ConnectionStrings__DefaultConnection` environment variable. The app then uses its SQL Server migrations.
 
-1. **Clone the repository**
-   ```bash
-   git clone <your-repo-url>
-   cd SemanticSearchAPI
-   ```
+### Local semantic search
 
-2. **Get a Hugging Face API token**
-   - Create account at https://huggingface.co/join
-   - Go to Settings ? Access Tokens: https://huggingface.co/settings/tokens
-   - Create a new token with `read` scope
-   - Copy the token (starts with `hf_...`)
+Place the [MiniLM ONNX model](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/blob/main/onnx/model.onnx) and its [vocabulary](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/blob/main/vocab.txt) in `SemanticSearchAPI/embedding-models`. Name the files `all-MiniLM-L6-v2.onnx` and `vocab.txt`. Restart the API so its `Auto` setting can load the model. Check `/api/diagnostics/config-check` for the active provider.
 
-3. **Configure the API token**
+MiniLM encodes the query and the documents in your collection locally. With the bundled records, try `wealthy superhero` or `too many calls in a minute`. The ranker places semantic matches above the configured similarity threshold first, then fills remaining positions with word and typo matches. Tune `Embedding:OnnxMinimumSimilarity` with queries from your own collection. Set `Embedding:Provider` to `TfIdf` to compare with the word-based ranker.
 
-   **Option A: User Secrets (Recommended for development)**
-   ```bash
-   cd SemanticSearchAPI
-   dotnet user-secrets init
-   dotnet user-secrets set "Embedding:Remote:ApiKey" "YOUR_HF_TOKEN_HERE"
-   ```
+## API
 
-   **Option B: Environment Variable**
-   ```bash
-   # Windows PowerShell
-   setx Embedding__Remote__ApiKey "YOUR_HF_TOKEN_HERE"
-
-   # Linux/macOS
-   export Embedding__Remote__ApiKey="YOUR_HF_TOKEN_HERE"
-   ```
-
-   **Option C: appsettings.json (Demo only - don't commit!)**
-   ```json
-   {
-     "Embedding": {
-       "Remote": {
-         "ApiKey": "YOUR_HF_TOKEN_HERE",
-         "ModelUrl": "https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2"
-       }
-     }
-   }
-   ```
-
-4. **Update database connection string** (if needed)
-   
-   Edit `appsettings.json`:
-   ```json
-   {
-     "ConnectionStrings": {
-       "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=SemanticSearchDb;Trusted_Connection=True;TrustServerCertificate=True;"
-     }
-   }
-   ```
-
-5. **Run the application**
-   ```bash
-   dotnet build
-   dotnet run
-   ```
-
-6. **Open the frontend**
-   
-   Navigate to `https://localhost:5001/` (or the URL shown in console)
-
-## ?? Usage
-
-### Search via Frontend
-1. Open `https://localhost:5001/`
-2. Enter a query like "billionaire superhero" or "animated ocean movie"
-3. Set Top K (number of results)
-4. Click **Search**
-
-### Search via API
-```bash
+```http
 POST /api/search
 Content-Type: application/json
 
 {
-  "query": "billionaire superhero",
+  "query": "database ORM",
   "topK": 5
 }
 ```
 
-**Response:**
-```json
-[
-  {
-    "id": 10,
-    "title": "Tony Stark character bio",
-    "content": "Tony Stark is a genius billionaire who creates advanced powered armor suits...",
-    "score": 0.8234,
-    "embeddingDimension": 384
-  },
-  ...
-]
+This is the endpoint the browser demo uses. It returns the ranked results as an array. Each result has a document ID, title, content, cosine score, and embedding dimension. Queries accept up to 500 characters and `topK` accepts 1â€“100.
+
+The benchmark uses `POST /api/search/compare` with the same request body. It returns `keyword` and `vector` arrays. Keyword results report overlap as the score and an embedding dimension of `0`.
+
+## Ranking and evaluation
+
+- **Keyword baseline.** Case-insensitive word matching scores each document by the fraction of distinct query words it contains.
+- **Local ranking.** ML.NET builds TF-IDF word and character n-gram features from 99 bundled training samples and keeps 384 feature values. The ranker requires a matching query word, compound ending, simple plural, or close spelling. It sorts by the number of matching terms, then exact terms, then cosine similarity. Paraphrases with little lexical overlap can still fail.
+- Both methods use document ID to break remaining ties. The vector result's score reports cosine similarity, so the local ranker can place stronger word matches ahead of a higher cosine score.
+
+### Run the sample evaluation
+
+Stop any running instance and start the app from the repository root with a separate SQLite file. The first run seeds the bundled collection into the evaluation file.
+
+```powershell
+dotnet run --project SemanticSearchAPI --launch-profile http -- --Embedding:Provider=TfIdf --Database:SqlitePath=semantic-search.db.eval
 ```
 
-### Diagnostics
+Open the demo and try `billionaire` and `billioinare` with a maximum of five results each. Then run the evaluation in a second PowerShell terminal from the repository root.
 
-**Check Embeddings:**
-```bash
-GET /api/diagnostics/embeddings
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Evaluate-Search.ps1 -AssertSmoke
 ```
 
-**Reseed Database:**
-```bash
-POST /api/diagnostics/reseed
-```
+The [judgments file](scripts/Search-Relevance.json) contains 29 queries covering exact terms, typos, natural wording, paraphrases, and requests outside the sample collection. The script reports **Hit@1**, **Hit@5**, and **MRR@5** for the 24 queries with relevant documents and shows results for the five out-of-scope queries. `-AssertSmoke` checks typo recovery for `clownfsh` and `billioinare`, as well as empty results for `breakfast` and `brekfast` on the bundled corpus.
 
-**Test Embedding API:**
-```bash
-POST /api/diagnostics/test-embedding
-Content-Type: application/json
+| Method | Hit@1 | Hit@5 | MRR@5 |
+| --- | ---: | ---: | ---: |
+| Keyword overlap | 11 of 24 | 13 of 24 | 0.493 |
+| ML.NET local ranking | 20 of 24 | 20 of 24 | 0.833 |
 
-"test input text"
-```
+The local ranker put a relevant result first for all seven typo queries and returned empty lists for the five out-of-scope queries. Both methods missed all four paraphrases.
 
-## ?? Example Queries
+### How this relates to RAG
 
-Try these queries to see semantic search in action:
+SearchDoe returns existing documents. An application could use those results as the retrieval step of retrieval-augmented generation (RAG), then give the documents to a language model to generate a grounded answer. [Microsoft's RAG overview](https://learn.microsoft.com/en-us/azure/foundry/concepts/retrieval-augmented-generation)
 
-| Query | Expected Results |
-|-------|-----------------|
-| "billionaire superhero" | Iron Man, Tony Stark |
-| "animated ocean movie" | Finding Nemo |
-| "god of thunder" | Thor |
-| "web framework" | ASP.NET Core |
-| "database ORM" | Entity Framework Core |
-| "kids movie about toys" | Toy Story |
-| "team of superheroes" | Avengers |
-
-## ?? How Semantic Search Works
-
-1. **Indexing (Seeding)**
-   - Each document is converted to a 384-dimensional vector using the ML model
-   - Vectors are stored as JSON in the database
-
-2. **Query Processing**
-   - User query is converted to the same 384-dimensional vector space
-   - API computes cosine similarity between query vector and all document vectors
-   - Cosine similarity ranges from -1 (opposite) to 1 (identical)
-
-3. **Ranking**
-   - Documents are sorted by similarity score (highest first)
-   - Top-K results are returned
-
-**Cosine Similarity Formula:**
-```
-similarity = (A · B) / (||A|| × ||B||)
-```
-
-## ?? Configuration
-
-### Embedding Options (`appsettings.json`)
-```json
-{
-  "Embedding": {
-    "Remote": {
-      "ApiKey": "",  // Set via user-secrets or env var
-      "ModelUrl": "https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2"
-    }
-  }
-}
-```
-
-### Alternative Models
-
-You can use other Hugging Face models by changing `ModelUrl`:
-- `sentence-transformers/all-mpnet-base-v2` (768-dim, higher quality)
-- `sentence-transformers/paraphrase-MiniLM-L6-v2` (384-dim)
-- `BAAI/bge-small-en-v1.5` (384-dim)
-
-?? **Important:** If you change models, update `FakeEmbedding.cs` default size to match the new dimension and reseed the database.
-
-## ?? Troubleshooting
-
-### Issue: Search returns wrong results
-**Cause:** Documents may have fake embeddings (remote API failed during seeding)
-
-**Solution:**
-1. Check logs for "falling back to fake embedding"
-2. Click **Check Embeddings** in frontend to verify dimensions
-3. Click **Reseed Database** to regenerate embeddings
-4. Ensure your HF token is valid and has quota remaining
-
-### Issue: "Model is currently loading"
-**Cause:** Hugging Face models "cold start" when not used recently
-
-**Solution:**
-- Wait 30-60 seconds and try again
-- The provider automatically retries 3 times with backoff
-
-### Issue: Rate limiting
-**Cause:** Free tier has rate limits (typically ~1000 requests/hour)
-
-**Solution:**
-- Wait and retry
-- Reduce seeding frequency
-- Consider Hugging Face paid tier
-
-## ?? Database Schema
-
-**Documents Table:**
-```sql
-CREATE TABLE Documents (
-    Id INT PRIMARY KEY IDENTITY,
-    Title NVARCHAR(200) NOT NULL,
-    Content NVARCHAR(MAX) NOT NULL,
-    EmbeddingJson NVARCHAR(MAX) NOT NULL  -- JSON: {"Values": [0.123, ...]}
-)
-```
-
-## ??? Tech Stack
-
-- **Backend:** ASP.NET Core 8.0 Web API
-- **Database:** SQL Server (Entity Framework Core)
-- **ML Model:** Hugging Face sentence-transformers/all-MiniLM-L6-v2
-- **Frontend:** Vanilla HTML/CSS/JavaScript
-- **Architecture:** Clean Architecture with dependency injection
-
-## ?? License
-
-This is a demo project for educational purposes.
-
-## ?? Contributing
-
-This is a demo project, but feel free to fork and experiment!
-
-## ?? Learn More
-
-- [Hugging Face Inference API](https://huggingface.co/docs/api-inference/index)
-- [Sentence Transformers](https://www.sbert.net/)
-- [Cosine Similarity](https://en.wikipedia.org/wiki/Cosine_similarity)
-- [Vector Embeddings](https://www.pinecone.io/learn/vector-embeddings/)
-
-## ?? Important Notes
-
-- **Security:** Never commit API tokens to source control. Use user-secrets, environment variables, or a secrets manager.
-- **Performance:** This demo loads all documents into memory for search. For production, use a vector database (Pinecone, Weaviate, Qdrant, pgvector).
-- **Scalability:** Hugging Face free tier has rate limits. For production, consider self-hosting models or paid tiers.
-- **Accuracy:** Fake embeddings (fallback) produce poor search results. Always verify embeddings are from the real model.
-
----
-
-**Made with ?? using .NET 8 and Hugging Face**
+The app persists document vectors as JSON and ranks documents in memory. It refreshes vectors at startup when the active model differs from the stored model, keeping the original document text and IDs. Run the demo locally because document editing and reset routes are unauthenticated.

@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="SearchDoe/SearchDoe.csproj" />
   <Project Path="SemanticSearchAPI/SemanticSearchAPI.csproj" />
 </Solution>

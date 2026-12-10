@@ -1,456 +1,241 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Semantic Search - Search</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <style>
-        :root {
-            --sidebar-width: 240px;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: #f8f9fa;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-            min-height: 100vh;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: var(--sidebar-width);
-            height: 100vh;
-            background-color: #fff;
-            border-right: 1px solid #dee2e6;
-            padding: 24px 0;
-            z-index: 1000;
-            overflow-y: auto;
-        }
-
-        .sidebar-brand {
-            padding: 0 24px 24px;
-            margin-bottom: 24px;
-            border-bottom: 1px solid #dee2e6;
-        }
-
-        .sidebar-brand h4 {
-            color: #212529;
-            font-size: 20px;
-            font-weight: 600;
-            margin: 0;
-        }
-
-        .nav-menu {
-            list-style: none;
-            padding: 0;
-        }
-
-        .nav-item {
-            margin-bottom: 4px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            padding: 12px 24px;
-            color: #6c757d;
-            text-decoration: none;
-            transition: all 0.2s;
-            border-left: 3px solid transparent;
-        }
-
-        .nav-link:hover {
-            color: #212529;
-            background-color: #f8f9fa;
-        }
-
-        .nav-link.active {
-            color: #0d6efd;
-            background-color: #e7f1ff;
-            border-left-color: #0d6efd;
-        }
-
-        .nav-link i {
-            font-size: 20px;
-            width: 24px;
-            margin-right: 16px;
-        }
-
-        /* Mobile Toggle */
-        .sidebar-toggle {
-            display: none;
-            position: fixed;
-            top: 16px;
-            left: 16px;
-            z-index: 1001;
-            background-color: #fff;
-            border: 1px solid #dee2e6;
-            color: #212529;
-            padding: 8px 12px;
-            border-radius: 6px;
-        }
-
-        /* Main Content */
-        .main-content {
-            margin-left: var(--sidebar-width);
-            padding: 32px;
-            min-height: 100vh;
-        }
-
-        .page-header {
-            margin-bottom: 32px;
-        }
-
-        .page-header h1 {
-            font-size: 32px;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #212529;
-        }
-
-        .page-header p {
-            color: #6c757d;
-            margin: 0;
-        }
-
-        /* Cards */
-        .card {
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-            margin-bottom: 24px;
-        }
-
-        .card-header {
-            background-color: #fff;
-            border-bottom: 1px solid #dee2e6;
-            padding: 16px 20px;
-        }
-
-        .card-header h4 {
-            margin: 0;
-            font-size: 18px;
-            font-weight: 600;
-            color: #212529;
-        }
-
-        /* Search Results */
-        .search-result {
-            background-color: #fff;
-            border: 1px solid #dee2e6;
-            padding: 16px;
-            margin-bottom: 12px;
-            border-radius: 6px;
-            transition: all 0.2s;
-        }
-
-        .search-result:hover {
-            border-color: #0d6efd;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .search-result h5 {
-            color: #212529;
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
-
-        .search-result p {
-            color: #6c757d;
-            margin-bottom: 8px;
-        }
-
-        .search-result small {
-            color: #6c757d;
-            font-size: 12px;
-        }
-
-        /* Mobile Responsive */
-        @media (max-width: 768px) {
-            .sidebar {
-                transform: translateX(-100%);
-                transition: transform 0.3s;
-            }
-
-            .sidebar.show {
-                transform: translateX(0);
-            }
-
-            .sidebar-toggle {
-                display: block;
-            }
-
-            .main-content {
-                margin-left: 0;
-                padding: 80px 16px 16px;
-            }
-        }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="SearchDoe is a local, typo-tolerant document search SDK for .NET. Try the ranked search demo and see highlights in the results.">
+    <meta name="theme-color" content="#faf9f6">
+    <title>SearchDoe | Local search for .NET</title>
+    <link rel="stylesheet" href="/search.css">
 </head>
-
 <body>
-    <!-- Mobile Toggle -->
-    <button class="sidebar-toggle" onclick="toggleSidebar()">
-        <i class="bi bi-list"></i>
-    </button>
-
-    <!-- Sidebar -->
-    <nav class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <h4><i class="bi bi-search"></i> Search Tool</h4>
-        </div>
-        <ul class="nav-menu">
-            <li class="nav-item">
-                <a class="nav-link active" href="index.html">
-                    <i class="bi bi-search"></i>
-                    <span>Search</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="records.html">
-                    <i class="bi bi-table"></i>
-                    <span>Records</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="diagnostics.html">
-                    <i class="bi bi-gear"></i>
-                    <span>Diagnostics</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Main Content -->
-    <div class="main-content">
-        <div class="alert alert-warning">
-            <strong>Work in progress.</strong> This demo runs on sample data. Active development is on hold.
-        </div>
-
-        <div class="page-header">
-            <h1>Semantic Search</h1>
-            <p>Find semantically similar documents using AI-powered vector search</p>
-        </div>
-
-        <!-- Search Section -->
-        <div class="card">
-            <div class="card-header">
-                <h4><i class="bi bi-search"></i> Search Documents</h4>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <nav class="container site-nav" aria-label="Main navigation">
+            <a class="brand" href="/" aria-label="SearchDoe home"><span class="brand-mark" aria-hidden="true"></span>SearchDoe</a>
+            <div class="nav-links">
+                <a href="#developers">Developers</a>
+                <a href="#benchmark">Benchmark</a>
+                <a href="/records.html">Records</a>
+                <a href="/diagnostics.html">Diagnostics</a>
             </div>
-            <div class="card-body">
-                <!-- Quick Status Check -->
-                <div id="quickStatus" class="alert alert-light border mb-3" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-database"></i> <strong>Database Status:</strong>
-                            <span id="statusText">Loading...</span>
-                        </div>
-                        <button class="btn btn-sm btn-outline-primary" onclick="checkDatabaseStatus()">
-                            <i class="bi bi-arrow-clockwise"></i> Refresh
-                        </button>
+        </nav>
+    </header>
+
+    <main id="main" class="container">
+        <p class="project-notice"><strong>Work in progress.</strong> This demo runs on sample data. Active development is on hold.</p>
+
+        <section class="hero" aria-labelledby="hero-title">
+            <div>
+                <p class="eyebrow"><span></span> Document search SDK</p>
+                <h1 id="hero-title">Local search<br class="hero-break"> for your app.</h1>
+                <p class="hero-summary">SearchDoe adds typo-tolerant document search to the data your app already has. The .NET SDK runs locally and ranks the most relevant documents first.</p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="#demo">Try the demo <span aria-hidden="true">↓</span></a>
+                    <a class="text-link" href="#developers">Use the .NET SDK <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+
+            <figure class="preview">
+                <figcaption>Search example on sample data</figcaption>
+                <div class="preview-query"><span class="lens" aria-hidden="true"></span><code>billioinare</code><span class="preview-tag">Typo</span></div>
+                <div class="preview-result">
+                    <span>Top result</span>
+                    <strong>Tony Stark character bio</strong>
+                </div>
+                <p>The top-ranked document contains the intended word, “billionaire.”</p>
+            </figure>
+        </section>
+
+        <section class="demo section-card" id="demo" aria-labelledby="demo-title">
+            <div class="section-heading">
+                <div>
+                    <h2 id="demo-title">Search the sample documents</h2>
+                    <p>Try a query below or edit the collection in <a href="/records.html">Records</a>.</p>
+                </div>
+            </div>
+            <form id="searchForm">
+                <div class="search-fields">
+                    <div class="query-field">
+                        <label for="searchQuery">Search query</label>
+                        <input type="search" id="searchQuery" placeholder="e.g. billioinare" required maxlength="500">
                     </div>
-                </div>
-
-                <div class="mb-3">
-                    <label for="searchQuery" class="form-label">Search Query</label>
-                    <input type="text" class="form-control form-control-lg" id="searchQuery"
-                        placeholder="Enter your search query (e.g., 'machine learning algorithms')"
-                        onkeypress="if(event.key === 'Enter') searchDocuments()">
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label for="topK" class="form-label">Number of Results</label>
-                        <input type="number" class="form-control" id="topK" value="5" min="1" max="20">
+                    <div class="count-field">
+                        <label for="topK">Max results</label>
+                        <input type="number" id="topK" value="5" min="1" max="100" required>
                     </div>
+                    <button class="button button-primary" type="submit" id="searchButton">Search <span aria-hidden="true">→</span></button>
                 </div>
-                <button class="btn btn-primary btn-lg w-100" onclick="searchDocuments()">
-                    <i class="bi bi-search"></i> Search
-                </button>
-                <div id="searchLoading" class="text-center mt-3" style="display: none;">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Searching...</span>
-                    </div>
+                <div class="examples" role="group" aria-label="Example queries">
+                    <span>Try an example</span>
+                    <button type="button" data-query="billioinare">billioinare</button>
+                    <button type="button" data-query="hero">hero</button>
+                    <button type="button" data-query="HTTP 429">HTTP 429</button>
+                    <button type="button" data-query="sea adventure">sea adventure</button>
                 </div>
-            </div>
-        </div>
+            </form>
+            <p id="searchStatus" class="search-status" role="status" aria-atomic="true"></p>
+            <ol id="searchResults" class="result-list" role="list" aria-label="Ranked search results" hidden></ol>
+        </section>
 
-        <!-- Results Section -->
-        <div id="resultsCard" class="card" style="display: none;">
-            <div class="card-header">
-                <h4><i class="bi bi-list-ul"></i> Search Results</h4>
+        <section class="benchmark" id="benchmark" aria-labelledby="benchmark-title">
+            <div class="benchmark-copy">
+                <p class="eyebrow"><span></span> Search quality</p>
+                <h2 id="benchmark-title">How far can local search go?</h2>
+                <p>The goal is to see whether local ranking can match a dedicated search engine on relevance and response time. The prototype starts with an exact-word baseline and an ML.NET ranker that uses word and character patterns.</p>
+                <p>In the TF-IDF benchmark, both methods missed Finding Nemo for <strong>sea adventure</strong>.</p>
             </div>
-            <div class="card-body">
-                <div id="resultsContainer"></div>
+            <figure class="benchmark-card section-card">
+                <figcaption>
+                    <strong>TF-IDF benchmark</strong>
+                    <span>42 documents · 29 labeled queries</span>
+                </figcaption>
+                <table>
+                    <thead>
+                        <tr><th scope="col">Method</th><th scope="col">Hit@5</th><th scope="col">MRR@5</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">Keyword</th><td>13 of 24</td><td>0.493</td></tr>
+                        <tr><th scope="row">ML.NET local ranking</th><td><strong>20 of 24</strong></td><td><strong>0.833</strong></td></tr>
+                    </tbody>
+                </table>
+                <p>Hit@5 counts queries with a relevant result in the top five. MRR@5 rewards earlier hits. Five queries without a relevant document are evaluated separately.</p>
+                <p>The local ranker put a relevant result first for all seven typos. Both methods missed all four paraphrases.</p>
+            </figure>
+        </section>
+        <section class="section-card integration" id="developers" aria-labelledby="developers-title">
+            <div class="section-heading">
+                <h2 id="developers-title">Use SearchDoe in your app</h2>
+                <p>Build the preview NuGet package, supply your documents, and compare rankings against the results you expect. SearchDoe runs inside your .NET 8 app.</p>
+                <a class="text-link" href="https://github.com/pai-nuneza/SemanticSearchAPI">View the source <span aria-hidden="true">↗</span></a>
             </div>
-        </div>
-    </div>
+            <pre aria-label="C# integration example"><code>using SearchDoe;
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+var index = new LocalSearchIndex(documents);
+var results = index.Compare("database ORM", topK: 5).Vector;</code></pre>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>SearchDoe</a>
+            <span>Local search for .NET</span>
+        </div>
+    </footer>
+
     <script>
-        // Check database status on page load
-        window.addEventListener('load', () => {
-            checkDatabaseStatus();
-        });
+        const form = document.getElementById('searchForm');
+        const query = document.getElementById('searchQuery');
+        const topK = document.getElementById('topK');
+        const button = document.getElementById('searchButton');
+        const searchStatus = document.getElementById('searchStatus');
+        const searchResults = document.getElementById('searchResults');
+        const examples = form.querySelectorAll('[data-query]');
 
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('show');
-        }
+        function highlightWords(element, text, terms) {
+            let offset = 0;
+            for (const match of text.matchAll(/[\p{L}\p{Nd}]+/gu)) {
+                const original = match[0];
+                const word = original.toLowerCase();
+                let start = 0;
+                let length = original.length;
 
-        async function checkDatabaseStatus() {
-            const statusDiv = document.getElementById('quickStatus');
-            const statusText = document.getElementById('statusText');
-            
-            statusDiv.style.display = 'block';
-            statusText.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Checking...';
-            
-            try {
-                const response = await fetch('/api/diagnostics/database-status');
-                const data = await response.json();
-                
-                console.log('Database status:', data);
-                
-                if (data.totalDocuments === 0) {
-                    statusText.innerHTML = `
-                        <span class="text-danger">
-                            <i class="bi bi-exclamation-circle"></i> 
-                            Database is empty (0 documents). 
-                            <a href="diagnostics.html">Click here to reseed</a>
-                        </span>
-                    `;
-                    statusDiv.className = 'alert alert-danger border mb-3';
-                } else if (data.documentsWithoutEmbeddings > 0) {
-                    statusText.innerHTML = `
-                        <span class="text-warning">
-                            <i class="bi bi-exclamation-triangle"></i> 
-                            ${data.totalDocuments} documents, but ${data.documentsWithoutEmbeddings} missing embeddings. 
-                            <a href="diagnostics.html">Click here to reseed</a>
-                        </span>
-                    `;
-                    statusDiv.className = 'alert alert-warning border mb-3';
-                } else {
-                    statusText.innerHTML = `
-                        <span class="text-success">
-                            <i class="bi bi-check-circle"></i> 
-                            ${data.totalDocuments} documents with embeddings ready to search
-                        </span>
-                    `;
-                    statusDiv.className = 'alert alert-success border mb-3';
+                if (!terms.includes(word)) {
+                    const term = terms.find(term => term.length >= 4 && /^\p{L}+$/u.test(term)
+                        && /^\p{L}+$/u.test(word) && [term, term + 's', term + 'es'].some(ending => word.endsWith(ending)));
+                    if (!term) continue;
+                    const endingLength = word.endsWith(term + 'es') ? 2 : word.endsWith(term + 's') ? 1 : 0;
+                    start = original.length - term.length - endingLength;
+                    length = term.length;
                 }
-            } catch (error) {
-                console.error('Failed to check database status:', error);
-                statusText.innerHTML = `
-                    <span class="text-muted">
-                        <i class="bi bi-question-circle"></i> 
-                        Unable to check database status
-                    </span>
-                `;
-                statusDiv.className = 'alert alert-light border mb-3';
+
+                const index = match.index + start;
+                const mark = document.createElement('mark');
+                mark.textContent = text.slice(index, index + length);
+                element.append(document.createTextNode(text.slice(offset, index)), mark);
+                offset = index + length;
             }
+            element.append(document.createTextNode(text.slice(offset)));
         }
 
-        async function searchDocuments() {
-            const query = document.getElementById('searchQuery').value.trim();
-            const topK = parseInt(document.getElementById('topK').value);
-            const loadingDiv = document.getElementById('searchLoading');
-            const resultsCard = document.getElementById('resultsCard');
-            const resultsContainer = document.getElementById('resultsContainer');
+        function showResults(results, searchText) {
+            const terms = (searchText.toLowerCase().match(/[\p{L}\p{Nd}]+/gu) ?? [])
+                .sort((left, right) => right.length - left.length);
+            const items = results.map((result, index) => {
+                const item = document.createElement('li');
+                item.className = 'result-item';
 
-            if (!query) {
-                alert('Please enter a search query.');
+                const rank = document.createElement('span');
+                rank.className = 'rank';
+                rank.setAttribute('aria-hidden', 'true');
+                rank.textContent = index + 1;
+
+                const details = document.createElement('div');
+                const title = document.createElement('h3');
+                highlightWords(title, result.title, terms);
+
+                const content = document.createElement('p');
+                highlightWords(content, result.content, terms);
+                details.append(title, content);
+                item.append(rank, details);
+                return item;
+            });
+
+            searchResults.replaceChildren(...items);
+            searchResults.hidden = items.length === 0;
+        }
+
+        function setBusy(isBusy) {
+            button.disabled = isBusy;
+            examples.forEach(example => { example.disabled = isBusy; });
+        }
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (button.disabled) return;
+
+            const text = query.value.trim();
+            if (!text) {
+                searchStatus.textContent = 'Enter a search query.';
+                searchStatus.dataset.state = 'error';
+                query.focus();
                 return;
             }
 
-            loadingDiv.style.display = 'block';
-            resultsCard.style.display = 'none';
-            resultsContainer.innerHTML = '';
+            setBusy(true);
+            searchResults.hidden = true;
+            searchStatus.dataset.state = 'loading';
+            searchStatus.textContent = 'Searching…';
 
             try {
                 const response = await fetch('/api/search', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        query: query,
-                        topK: topK
-                    })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: text, topK: topK.valueAsNumber })
                 });
+                if (!response.ok) throw new Error('Search request failed.');
 
-                // Log the response for debugging
-                console.log('Response status:', response.status);
-                console.log('Response ok:', response.ok);
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    console.error('Error response:', errorData);
-                    throw new Error(errorData.message || `API returned ${response.status}`);
-                }
-
-                const data = await response.json();
-                console.log('Search results:', data);
-                console.log('Results count:', data ? data.length : 0);
-
-                if (data && Array.isArray(data) && data.length > 0) {
-                    resultsContainer.innerHTML = data.map((result, index) => `
-                        <div class="search-result">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h5>${index + 1}. ${result.title}</h5>
-                                <span class="badge bg-success">${(result.score * 100).toFixed(1)}% Match</span>
-                            </div>
-                            <p>${result.content}</p>
-                            <small>
-                                <i class="bi bi-hash"></i> ID: ${result.id} | 
-                                <i class="bi bi-bar-chart"></i> Similarity: ${result.score.toFixed(4)} |
-                                <i class="bi bi-diagram-3"></i> Dimension: ${result.embeddingDimension}D
-                            </small>
-                        </div>
-                    `).join('');
-
-                    resultsCard.style.display = 'block';
-                } else {
-                    console.warn('No results found or invalid data format:', data);
-                    resultsContainer.innerHTML = `
-                        <div class="alert alert-warning">
-                            <i class="bi bi-info-circle"></i> No results found for your query.
-                            <hr>
-                            <p class="mb-0"><strong>Troubleshooting tips:</strong></p>
-                            <ul class="mb-0">
-                                <li>Check if documents exist in the database (go to Records page)</li>
-                                <li>Try a different search query</li>
-                                <li>Check the browser console (F12) for detailed logs</li>
-                                <li>Visit the <a href="diagnostics.html">Diagnostics</a> page to check system status</li>
-                            </ul>
-                        </div>
-                    `;
-                    resultsCard.style.display = 'block';
-                }
-
-            } catch (error) {
-                console.error('Search error:', error);
-                resultsContainer.innerHTML = `
-                    <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle"></i> <strong>Error:</strong> ${error.message}
-                        <hr>
-                        <p class="mb-0">Check the browser console (F12) for more details.</p>
-                    </div>
-                `;
-                resultsCard.style.display = 'block';
+                const results = await response.json();
+                showResults(results, text);
+                searchStatus.dataset.state = results.length ? 'success' : 'empty';
+                const count = results.length === 1 ? '1 result' : results.length + ' results';
+                searchStatus.textContent = results.length
+                    ? count + ' for “' + text + '”'
+                    : 'No matching documents for “' + text + '”.';
+            } catch {
+                searchStatus.dataset.state = 'error';
+                searchStatus.textContent = 'Search is unavailable. Check that the app is running and try again.';
             } finally {
-                loadingDiv.style.display = 'none';
+                setBusy(false);
             }
-        }
+        });
+
+        examples.forEach(example => {
+            example.addEventListener('click', () => {
+                query.value = example.dataset.query;
+                form.requestSubmit();
+            });
+        });
     </script>
 </body>
-
 </html>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>SearchDoe</PackageId>
+    <Version>0.1.0-preview.3</Version>
+    <Description>Local document search and ranking comparison for .NET applications using ML.NET.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>search;mlnet;tfidf;ranking</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML" Version="3.0.1" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

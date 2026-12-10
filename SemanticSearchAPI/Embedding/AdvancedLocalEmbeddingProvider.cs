@@ -1,127 +1,44 @@
-﻿using Microsoft.ML;
-using Microsoft.ML.Data;
-using Microsoft.ML.Transforms.Text;
+using SearchDoe;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace SemanticSearchAPI.Embedding
 {
     /// <summary>
     /// ML.NET-based embedding provider using text featurization.
-    /// Converts text into semantic vectors using ML.NET's TF-IDF and n-gram features.
+    /// Converts text into vectors using ML.NET's TF-IDF and n-gram features.
     /// Loads training data from training-data.json for easy customization.
     /// </summary>
     public class AdvancedLocalEmbeddingProvider : IEmbeddingProvider
     {
         private readonly ILogger<AdvancedLocalEmbeddingProvider> _logger;
-        private readonly MLContext _mlContext;
-        private ITransformer? _model;
-        private PredictionEngine<TextInput, TextFeatures>? _predictionEngine;
-        private const int EmbeddingDimension = 384;
-        private bool _isInitialized = false;
-        private readonly object _initLock = new object();
+        private readonly Lazy<(string Id, TfIdfEncoder Encoder)> _model;
+        private static readonly JsonSerializerOptions TrainingJson = new() { PropertyNameCaseInsensitive = true };
+        public string ModelId => _model.Value.Id;
 
         public AdvancedLocalEmbeddingProvider(ILogger<AdvancedLocalEmbeddingProvider> logger)
         {
             _logger = logger;
-            _mlContext = new MLContext(seed: 42);
-            _logger.LogInformation("ML.NET TF-IDF EmbeddingProvider created (will initialize on first use)");
+            _model = new Lazy<(string, TfIdfEncoder)>(() =>
+            {
+                var trainingData = LoadTrainingDataFromJson();
+                var fingerprint = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(trainingData));
+                return ($"tfidf-v2:{Convert.ToHexString(fingerprint)}", new TfIdfEncoder(trainingData));
+            });
         }
 
         public Task<float[]> GetEmbeddingAsync(string text, CancellationToken cancellationToken = default)
         {
-            // Lazy initialization with training data
-            if (!_isInitialized)
-            {
-                lock (_initLock)
-                {
-                    if (!_isInitialized)
-                    {
-                        InitializeWithTrainingData();
-                        _isInitialized = true;
-                    }
-                }
-            }
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(text))
+                return Task.FromResult(new float[TfIdfEncoder.Dimension]);
 
-            try
-            {
-                if (string.IsNullOrWhiteSpace(text))
-                {
-                    _logger.LogWarning("Empty text provided, returning zero embedding");
-                    return Task.FromResult(new float[EmbeddingDimension]);
-                }
-
-                var input = new TextInput { Text = text };
-                var prediction = _predictionEngine!.Predict(input);
-                
-                // Resize to exactly 384 dimensions
-                var embedding = new float[EmbeddingDimension];
-                int sourceLength = Math.Min(prediction.Features.Length, EmbeddingDimension);
-                Array.Copy(prediction.Features, embedding, sourceLength);
-                
-                // Normalize the embedding
-                NormalizeVector(embedding);
-                
-                _logger.LogDebug("Generated {Dimension}D embedding for: '{Preview}'", 
-                    embedding.Length, 
-                    text.Length > 50 ? text[..50] + "..." : text);
-                
-                return Task.FromResult(embedding);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to generate embedding for text");
-                throw;
-            }
+            return Task.FromResult(_model.Value.Encoder.Encode(text, cancellationToken));
         }
 
-        private void InitializeWithTrainingData()
+        private List<string> LoadTrainingDataFromJson()
         {
-            _logger.LogInformation("Initializing ML.NET pipeline...");
-
-            // Load training data from JSON file
-            var trainingData = LoadTrainingDataFromJson();
-            
-            _logger.LogInformation("Loaded {Count} training samples from training-data.json", trainingData.Count);
-
-            // Build the ML.NET pipeline
-            var pipeline = _mlContext.Transforms.Text.FeaturizeText(
-                outputColumnName: "Features",
-                options: new TextFeaturizingEstimator.Options
-                {
-                    CaseMode = TextNormalizingEstimator.CaseMode.Lower,
-                    KeepDiacritics = false,
-                    KeepPunctuations = false,
-                    KeepNumbers = true,
-                    OutputTokensColumnName = "Tokens",
-                    StopWordsRemoverOptions = new StopWordsRemovingEstimator.Options(),
-                    CharFeatureExtractor = new WordBagEstimator.Options
-                    {
-                        NgramLength = 3,
-                        UseAllLengths = true,
-                        Weighting = NgramExtractingEstimator.WeightingCriteria.TfIdf,
-                        MaximumNgramsCount = new[] { 10000 }
-                    },
-                    WordFeatureExtractor = new WordBagEstimator.Options
-                    {
-                        NgramLength = 2,
-                        UseAllLengths = true,
-                        Weighting = NgramExtractingEstimator.WeightingCriteria.TfIdf,
-                        MaximumNgramsCount = new[] { 10000 }
-                    }
-                },
-                "Text");
-
-            // Fit on training data to build vocabulary and IDF weights
-            var dataView = _mlContext.Data.LoadFromEnumerable(trainingData);
-            _model = pipeline.Fit(dataView);
-            _predictionEngine = _mlContext.Model.CreatePredictionEngine<TextInput, TextFeatures>(_model);
-
-            _logger.LogInformation("✅ ML.NET model initialized with {Dimension}D embeddings", EmbeddingDimension);
-        }
-
-        private List<TextInput> LoadTrainingDataFromJson()
-        {
-            var trainingDataList = new List<TextInput>();
+            var trainingDataList = new List<string>();
             
             try
             {
@@ -135,7 +52,7 @@ namespace SemanticSearchAPI.Embedding
                 }
 
                 var jsonContent = File.ReadAllText(jsonPath);
-                var trainingDataRoot = JsonSerializer.Deserialize<TrainingDataRoot>(jsonContent);
+                var trainingDataRoot = JsonSerializer.Deserialize<TrainingDataRoot>(jsonContent, TrainingJson);
 
                 if (trainingDataRoot?.TrainingData == null)
                 {
@@ -150,13 +67,20 @@ namespace SemanticSearchAPI.Embedding
                     {
                         foreach (var sample in category.Samples)
                         {
-                            trainingDataList.Add(new TextInput { Text = sample });
+                            if (!string.IsNullOrWhiteSpace(sample))
+                                trainingDataList.Add(sample);
                         }
                     }
                 }
 
-                _logger.LogInformation("Loaded {CategoryCount} categories from training-data.json", 
-                    trainingDataRoot.TrainingData.Count);
+                if (trainingDataList.Count > 0)
+                {
+                    _logger.LogInformation("Loaded {SampleCount} ML.NET training samples from {CategoryCount} categories",
+                        trainingDataList.Count, trainingDataRoot.TrainingData.Count);
+                    return trainingDataList;
+                }
+
+                _logger.LogWarning("training-data.json has no training samples, using fallback data");
             }
             catch (Exception ex)
             {
@@ -164,32 +88,20 @@ namespace SemanticSearchAPI.Embedding
                 return GetFallbackTrainingData();
             }
 
-            return trainingDataList.Count > 0 ? trainingDataList : GetFallbackTrainingData();
+            return GetFallbackTrainingData();
         }
 
-        private List<TextInput> GetFallbackTrainingData()
+        private List<string> GetFallbackTrainingData()
         {
             // Minimal fallback data in case JSON file is missing
-            return new List<TextInput>
+            return new List<string>
             {
-                new TextInput { Text = "movie film cinema actor director character plot story" },
-                new TextInput { Text = "superhero hero villain power Marvel DC Avengers" },
-                new TextInput { Text = "family children kids animated Disney Pixar cartoon" },
-                new TextInput { Text = "programming code software API database web development" },
-                new TextInput { Text = "machine learning AI model training data prediction" }
+                "movie film cinema actor director character plot story",
+                "superhero hero villain power Marvel DC Avengers",
+                "family children kids animated Disney Pixar cartoon",
+                "programming code software API database web development",
+                "machine learning AI model training data prediction"
             };
-        }
-
-        private void NormalizeVector(float[] vector)
-        {
-            var norm = (float)Math.Sqrt(vector.Sum(x => x * x));
-            if (norm > 0)
-            {
-                for (int i = 0; i < vector.Length; i++)
-                {
-                    vector[i] /= norm;
-                }
-            }
         }
 
         // JSON structure classes
@@ -200,19 +112,8 @@ namespace SemanticSearchAPI.Embedding
 
         private class TrainingDataCategory
         {
-            public string Category { get; set; } = string.Empty;
             public List<string> Samples { get; set; } = new();
         }
 
-        public class TextInput
-        {
-            public string Text { get; set; } = string.Empty;
-        }
-
-        public class TextFeatures
-        {
-            [VectorType]
-            public float[] Features { get; set; } = Array.Empty<float>();
-        }
     }
 }

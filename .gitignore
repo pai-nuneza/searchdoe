@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local demo database
+semantic-search.db*
+.sdk/
+/SemanticSearchAPI/embedding-models/all-MiniLM-L6-v2.onnx
+/SemanticSearchAPI/embedding-models/vocab.txt
